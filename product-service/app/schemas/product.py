@@ -47,3 +47,41 @@ class ProductSummary(BaseModel):
     stock: int
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class OperatorProductStockRead(BaseModel):
+    sku: str
+    nombre: str
+    precio_venta: Decimal
+    stock: int
+    stock_minimo: int
+    low_stock: bool
+    alert: str | None
+
+
+class RestockItemRequest(BaseModel):
+    sku: str = Field(min_length=2, max_length=50)
+    quantity: int = Field(gt=0, le=10000)
+
+
+class RestockRequest(RestockItemRequest):
+    pass
+
+
+class BulkRestockRequest(BaseModel):
+    items: list[RestockItemRequest] = Field(min_length=1, max_length=100)
+
+
+class RestockResponse(BaseModel):
+    sku: str
+    nombre: str
+    previous_stock: int
+    added: int
+    new_stock: int
+    low_stock: bool
+    alert: str | None
+    message: str
+
+
+class BulkRestockResponse(BaseModel):
+    items: list[RestockResponse]

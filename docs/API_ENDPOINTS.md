@@ -330,9 +330,88 @@ Solo `OPERADOR`.
 
 | Método | URL | Uso |
 |---|---|---|
+| `GET` | `http://localhost:8000/api/v1/products/operator/stock` | Stock con alerta de reposición |
+| `POST` | `http://localhost:8000/api/v1/products/operator/restock` | Agregar stock por SKU |
+| `POST` | `http://localhost:8000/api/v1/products/operator/restock/bulk` | Agregar stock a varios SKU |
 | `POST` | `http://localhost:8000/api/v1/products/` | Crear producto |
 | `PATCH` | `http://localhost:8000/api/v1/products/{id}` | Actualizar producto |
 | `DELETE` | `http://localhost:8000/api/v1/products/{id}` | Eliminar producto |
+
+### Listar stock para operador
+
+```http
+GET http://localhost:8000/api/v1/products/operator/stock
+Authorization: Bearer TOKEN_OPERADOR
+```
+
+Si el stock es `<= 3`, responde:
+
+```json
+{
+  "sku": "PROD-004",
+  "nombre": "Router WiFi 6",
+  "precio_venta": "95.50",
+  "stock": 2,
+  "stock_minimo": 3,
+  "low_stock": true,
+  "alert": "Se debe llenar el stock"
+}
+```
+
+### Reponer stock por SKU
+
+```http
+POST http://localhost:8000/api/v1/products/operator/restock
+Authorization: Bearer TOKEN_OPERADOR
+Content-Type: application/json
+```
+
+```json
+{
+  "sku": "PROD-003",
+  "quantity": 5
+}
+```
+
+Respuesta:
+
+```json
+{
+  "sku": "PROD-003",
+  "nombre": "Teclado Mecánico",
+  "previous_stock": 30,
+  "added": 5,
+  "new_stock": 35,
+  "low_stock": false,
+  "alert": null,
+  "message": "Stock actualizado para PROD-003: 30 -> 35"
+}
+```
+
+### Reponer stock masivo
+
+```http
+POST http://localhost:8000/api/v1/products/operator/restock/bulk
+Authorization: Bearer TOKEN_OPERADOR
+Content-Type: application/json
+```
+
+```json
+{
+  "items": [
+    {
+      "sku": "PROD-001",
+      "quantity": 2
+    },
+    {
+      "sku": "PROD-002",
+      "quantity": 10
+    }
+  ]
+}
+```
+
+Cada movimiento queda en `product_audit_logs`.
 
 Crear:
 
@@ -409,6 +488,8 @@ Content-Type: application/json
 | `GET` | `http://localhost:8080/api/v1/orders/cart` | Ver carrito actual |
 | `GET` | `http://localhost:8080/api/v1/orders/cart/{orderId}` | Ver carrito/pedido por UUID |
 | `DELETE` | `http://localhost:8080/api/v1/orders/cart/items/{itemId}` | Quitar producto |
+| `POST` | `http://localhost:8080/api/v1/orders/cart/items/remove` | Quitar cantidad por SKU |
+| `DELETE` | `http://localhost:8080/api/v1/orders/cart` | Vaciar carrito o cancelar factura pendiente |
 | `POST` | `http://localhost:8080/api/v1/orders/cart/checkout` | Confirmar carrito |
 
 ### Crear carrito
@@ -478,6 +559,42 @@ Content-Type: application/json
 ```
 
 Si el producto ya existe, suma la cantidad.
+
+### Quitar cantidad por SKU
+
+```http
+POST http://localhost:8080/api/v1/orders/cart/items/remove
+Authorization: Bearer TOKEN_CLIENTE
+Content-Type: application/json
+```
+
+```json
+{
+  "sku": "PROD-003",
+  "quantity": 2
+}
+```
+
+Si la cantidad supera la cantidad del carrito:
+
+```json
+{
+  "status": 409,
+  "message": "La cantidad a eliminar supera la cantidad en el carrito. Revisa la cantidad de productos."
+}
+```
+
+### Vaciar carrito o cancelar factura pendiente
+
+```http
+DELETE http://localhost:8080/api/v1/orders/cart
+Authorization: Bearer TOKEN_CLIENTE
+```
+
+- Si existe carrito `CART`, elimina todos sus productos y libera el stock.
+- Si no existe carrito pero hay una factura `PENDING`, la marca como `CANCELLED`, libera stock y la conserva.
+- El cliente ya no puede consultar facturas canceladas.
+- El recaudador sí puede consultarlas.
 
 ### Checkout
 
@@ -780,6 +897,16 @@ MYSQL_PWD="OrderDemo2026!" mysql \
 ```bash
 docker compose -f compose.engineer.yaml exec -T product-db psql -U product_app -d product_db -c "
 SELECT sku, stock FROM products ORDER BY sku;
+"
+```
+
+## Auditoría de stock del operador
+
+```bash
+docker compose -f compose.engineer.yaml exec -T product-db psql -U product_app -d product_db -c "
+SELECT actor_username, action, product_sku, previous_stock, quantity, new_stock, created_at
+FROM product_audit_logs
+ORDER BY created_at DESC;
 "
 ```
 

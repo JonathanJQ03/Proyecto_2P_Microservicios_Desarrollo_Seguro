@@ -7,6 +7,7 @@ import ec.edu.espe.order.dto.OrderAuditContext;
 import ec.edu.espe.order.dto.OrderOperationResponse;
 import ec.edu.espe.order.dto.OrderResponse;
 import ec.edu.espe.order.dto.RejectOrderRequest;
+import ec.edu.espe.order.dto.RemoveCartItemRequest;
 import ec.edu.espe.order.dto.UpdateOrderStatusRequest;
 import ec.edu.espe.order.service.OrderService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -104,6 +105,30 @@ public class OrderController {
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization
     ) {
         return service.removeCartItem(itemId, authorization);
+    }
+
+    @PostMapping("/cart/items/remove")
+    public OrderOperationResponse removeCartItemBySku(
+            @Valid @RequestBody RemoveCartItemRequest requestBody,
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
+            HttpServletRequest request
+    ) {
+        return service.removeCartItemBySku(
+                requestBody,
+                authorization,
+                auditContext(request)
+        );
+    }
+
+    @DeleteMapping("/cart")
+    public OrderOperationResponse clearCartOrCancelPending(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
+            HttpServletRequest request
+    ) {
+        return service.clearCartOrCancelPending(
+                authorization,
+                auditContext(request)
+        );
     }
 
     @PostMapping("/cart/checkout")

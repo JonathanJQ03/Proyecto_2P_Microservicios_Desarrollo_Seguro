@@ -7,6 +7,7 @@ import ec.edu.espe.order.dto.OrderAuditContext;
 import ec.edu.espe.order.dto.OrderOperationResponse;
 import ec.edu.espe.order.dto.OrderResponse;
 import ec.edu.espe.order.dto.RejectOrderRequest;
+import ec.edu.espe.order.dto.RemoveCartItemRequest;
 import ec.edu.espe.order.dto.UpdateOrderStatusRequest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -22,6 +23,17 @@ public interface OrderService {
     OrderResponse getCart(String authorization);
 
     OrderOperationResponse removeCartItem(UUID itemId, String authorization);
+
+    OrderOperationResponse removeCartItemBySku(
+            RemoveCartItemRequest request,
+            String authorization,
+            OrderAuditContext context
+    );
+
+    OrderOperationResponse clearCartOrCancelPending(
+            String authorization,
+            OrderAuditContext context
+    );
 
     OrderOperationResponse checkoutCart(String authorization);
 

@@ -34,6 +34,12 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     );
 
     @EntityGraph(attributePaths = {"items", "items.product", "user"})
+    Optional<Order> findFirstByUser_UserIdAndStatusAndDeletedAtIsNullOrderByCreatedAtDesc(
+            UUID userId,
+            OrderStatus status
+    );
+
+    @EntityGraph(attributePaths = {"items", "items.product", "user"})
     @Query("""
             select o from Order o
             where o.user.userId = :userId

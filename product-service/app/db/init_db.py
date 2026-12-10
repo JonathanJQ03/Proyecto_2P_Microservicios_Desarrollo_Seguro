@@ -3,6 +3,7 @@ from app.db.session import engine
 
 from app.models.category import Category
 from app.models.product import Product
+from app.models.product_audit_log import ProductAuditLog
 from app.models.product_category import ProductCategory
 from app.models.stock_reservation import StockReservation
 

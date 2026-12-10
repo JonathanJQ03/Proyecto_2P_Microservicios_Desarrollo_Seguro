@@ -20,6 +20,7 @@ import ec.edu.espe.order.dto.OrderItemResponse;
 import ec.edu.espe.order.dto.OrderOperationResponse;
 import ec.edu.espe.order.dto.OrderResponse;
 import ec.edu.espe.order.dto.RejectOrderRequest;
+import ec.edu.espe.order.dto.RemoveCartItemRequest;
 import ec.edu.espe.order.dto.UpdateOrderStatusRequest;
 import ec.edu.espe.order.entity.KnownProduct;
 import ec.edu.espe.order.entity.Order;
@@ -276,6 +277,171 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @Transactional
+    public OrderOperationResponse removeCartItemBySku(
+            RemoveCartItemRequest request,
+            String authorization,
+            OrderAuditContext context
+    ) {
+
+        AuthenticatedUser user = requireClient(authorization);
+
+        Order cart = repository.findCart(user.userId(), OrderStatus.CART)
+                .orElseThrow(() -> new BussinessException(
+                        HttpStatus.NOT_FOUND,
+                        "El carrito está vacío"
+                ));
+
+        String sku = request.getSku().trim();
+
+        OrderItem item = cart.getItems().stream()
+                .filter(existing -> sku.equalsIgnoreCase(existing.getProductSku()))
+                .findFirst()
+                .orElseThrow(() -> new BussinessException(
+                        HttpStatus.NOT_FOUND,
+                        "El producto no está en el carrito"
+                ));
+
+        if (request.getQuantity() > item.getQuantity()) {
+            throw new BussinessException(
+                    HttpStatus.CONFLICT,
+                    "La cantidad a eliminar supera la cantidad en el carrito. "
+                            + "Revisa la cantidad de productos."
+            );
+        }
+
+        int newQuantity = item.getQuantity() - request.getQuantity();
+
+        if (newQuantity == 0) {
+
+            if (item.getReservationId() != null) {
+                productServiceClient.release(List.of(item.getReservationId()));
+            }
+
+            cart.removeItem(item);
+
+        } else {
+
+            ReserveResponse reservation = productServiceClient.reserve(
+                    cart.getId(),
+                    user.userId(),
+                    List.of(new ReserveItem(item.getProductId(), newQuantity))
+            );
+
+            syncReservedItems(cart, reservation);
+        }
+
+        recalculate(cart);
+
+        Order saved = repository.saveAndFlush(cart);
+
+        OrderAuditLog audit = recordAudit(
+                user,
+                saved,
+                "CART_ITEM_REMOVED",
+                OrderStatus.CART,
+                OrderStatus.CART,
+                "SKU " + sku + " cantidad eliminada: " + request.getQuantity(),
+                context
+        );
+
+        return OrderOperationResponse.builder()
+                .message("Producto eliminado del carrito y stock liberado correctamente")
+                .order(toResponse(saved))
+                .audit(toAuditResponse(audit))
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public OrderOperationResponse clearCartOrCancelPending(
+            String authorization,
+            OrderAuditContext context
+    ) {
+
+        AuthenticatedUser user = requireClient(authorization);
+
+        Order cart = repository.findCart(user.userId(), OrderStatus.CART)
+                .orElse(null);
+
+        if (cart != null) {
+
+            List<UUID> reservationIds = reservationIds(cart);
+
+            if (!reservationIds.isEmpty()) {
+                productServiceClient.release(reservationIds);
+            }
+
+            OrderAuditLog audit = recordAudit(
+                    user,
+                    cart,
+                    "CART_CLEARED",
+                    OrderStatus.CART,
+                    OrderStatus.CANCELLED,
+                    "Carrito eliminado por el cliente",
+                    context
+            );
+
+            repository.delete(cart);
+
+            return OrderOperationResponse.builder()
+                    .message("Carrito eliminado y stock liberado correctamente")
+                    .order(null)
+                    .audit(toAuditResponse(audit))
+                    .build();
+        }
+
+        Order pending = repository
+                .findFirstByUser_UserIdAndStatusAndDeletedAtIsNullOrderByCreatedAtDesc(
+                        user.userId(),
+                        OrderStatus.PENDING
+                )
+                .orElseThrow(() -> new BussinessException(
+                        HttpStatus.NOT_FOUND,
+                        "No tienes carrito ni factura pendiente"
+                ));
+
+        List<UUID> reservationIds = reservationIds(pending);
+
+        if (!reservationIds.isEmpty()) {
+            productServiceClient.release(reservationIds);
+        }
+
+        pending.setStatus(OrderStatus.CANCELLED);
+        pending.touch();
+
+        Order saved = repository.saveAndFlush(pending);
+
+        OrderAuditLog audit = recordAudit(
+                user,
+                saved,
+                "CLIENT_CANCEL",
+                OrderStatus.PENDING,
+                OrderStatus.CANCELLED,
+                "Factura cancelada por el cliente",
+                context
+        );
+
+        return OrderOperationResponse.builder()
+                .message("Factura cancelada correctamente y stock liberado")
+                .order(toResponse(saved))
+                .audit(toAuditResponse(audit))
+                .build();
+    }
+
+    private List<UUID> reservationIds(Order order) {
+
+        if (order.getItems() == null) {
+            return List.of();
+        }
+
+        return order.getItems().stream()
+                .map(OrderItem::getReservationId)
+                .filter(Objects::nonNull)
+                .toList();
+    }
+
+    @Override
     public OrderOperationResponse checkoutCart(String authorization) {
 
         AuthenticatedUser user = requireClient(authorization);
@@ -321,6 +487,15 @@ public class OrderServiceImpl implements OrderService {
         AuthenticatedUser user = userServiceClient.me(authorization);
         Order order = requireOrder(id);
 
+        if (order.getStatus() == OrderStatus.CANCELLED
+                && !user.hasRole("RECAUDADOR")) {
+
+            throw new BussinessException(
+                    HttpStatus.FORBIDDEN,
+                    "Solo el recaudador puede consultar órdenes canceladas"
+            );
+        }
+
         if (!user.hasRole("RECAUDADOR")
                 && !order.getUserId().equals(user.userId())) {
 
@@ -338,6 +513,15 @@ public class OrderServiceImpl implements OrderService {
 
         AuthenticatedUser user = userServiceClient.me(authorization);
         Order order = requireOrder(id);
+
+        if (order.getStatus() == OrderStatus.CANCELLED
+                && !user.hasRole("RECAUDADOR")) {
+
+            throw new BussinessException(
+                    HttpStatus.FORBIDDEN,
+                    "Solo el recaudador puede consultar órdenes canceladas"
+            );
+        }
 
         if (!user.hasRole("RECAUDADOR")
                 && !order.getUserId().equals(user.userId())) {
@@ -616,6 +800,19 @@ public class OrderServiceImpl implements OrderService {
                 ));
     }
 
+    private String actorRole(AuthenticatedUser actor) {
+
+        if (actor.hasRole("RECAUDADOR")) {
+            return "RECAUDADOR";
+        }
+
+        if (actor.hasRole("CLIENTE")) {
+            return "CLIENTE";
+        }
+
+        return "USER";
+    }
+
     private OrderAuditLog recordAudit(
             AuthenticatedUser actor,
             Order order,
@@ -653,7 +850,7 @@ public class OrderServiceImpl implements OrderService {
                 .orderId(order.getId())
                 .actorId(actor.userId())
                 .actorUsername(actor.username())
-                .actorRole("RECAUDADOR")
+                .actorRole(actorRole(actor))
                 .action(action)
                 .previousStatus(previousStatus.name())
                 .newStatus(newStatus.name())
