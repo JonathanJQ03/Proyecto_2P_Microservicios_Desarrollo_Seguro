@@ -65,6 +65,30 @@ Ver logs del seed:
 docker compose -f compose.engineer.yaml logs users-seed
 ```
 
+### Cargar órdenes de ejemplo
+
+El compose demo ya carga usuarios y productos. Para cargar las órdenes de ejemplo:
+
+```bash
+./scripts/seed-orders.sh
+```
+
+También puedes ejecutar todo el seed manualmente:
+
+```bash
+./scripts/seed-all.sh
+```
+
+El seed de órdenes crea:
+
+```text
+1 orden PENDING
+1 orden CONFIRMED
+1 orden CANCELLED
+```
+
+> Ejecuta `seed-orders.sh` una vez sobre una base vacía. Si lo repites, crea órdenes adicionales.
+
 ---
 
 ## 3. URLs

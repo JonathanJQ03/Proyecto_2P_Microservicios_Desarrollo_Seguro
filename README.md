@@ -127,6 +127,66 @@ docker compose up --build -d
 docker compose ps
 ```
 
+### Seed de datos de ejemplo
+
+Los seeds incluidos son:
+
+| Microservicio | Archivo | Comando |
+|---|---|---|
+| Users | `ms-users-nestjs/src/database/seed.ts` | `node dist/database/seed.js` |
+| Products | `product-service/app/db/seed.py` | `python -m app.db.seed` |
+| Orders | `scripts/seed-orders.sh` | Usa las APIs reales |
+| Orquestador | `scripts/seed-all.sh` | Ejecuta Users, Products y Orders |
+
+#### Desde una base vacía con el compose demo
+
+```bash
+docker compose -f compose.engineer.yaml down -v
+docker compose -f compose.engineer.yaml up --build -d
+```
+
+El compose demo ya ejecuta el seed de Users y Products. Luego carga las órdenes de ejemplo:
+
+```bash
+./scripts/seed-orders.sh
+```
+
+#### Desde una base vacía con el compose estándar
+
+```bash
+cp .env.example .env
+# Editar .env y cambiar contraseñas y JWT_SECRET
+docker compose up --build -d
+./scripts/seed-all.sh
+```
+
+#### Orden de ejecución manual
+
+```bash
+# 1. Usuarios y roles
+docker compose exec -T users node dist/database/seed.js
+
+# 2. Productos y categorías
+docker compose exec -T products python -m app.db.seed
+
+# 3. Órdenes de ejemplo
+./scripts/seed-orders.sh
+```
+
+El seed de órdenes crea:
+
+```text
+1 orden PENDING
+1 orden CONFIRMED
+1 orden CANCELLED
+```
+
+Usa los usuarios demo y el código `123456`. No requiere Postman.
+
+> `seed-orders.sh` está pensado para ejecutarse una vez sobre una base vacía. Si lo ejecutas varias veces, crea órdenes adicionales.
+>
+> Para reiniciar desde cero: `docker compose -f compose.engineer.yaml down -v`.
+
 ### Dockerfiles incluidos
 
 | Componente | Dockerfile |
@@ -153,6 +213,7 @@ La guía detallada está en [`README_INGE.md`](README_INGE.md).
 - [Equipo](#equipo)
 - [Resumen de implementación](#resumen-de-implementación)
 - [Levantar todo para evaluación](#levantar-todo-para-evaluación)
+- [Seed de datos de ejemplo](#seed-de-datos-de-ejemplo)
 - [Arquitectura](#arquitectura)
 - [Tecnologías](#tecnologías)
 - [Funcionalidades](#funcionalidades)
@@ -559,6 +620,9 @@ secure-shop/
 ├── .env.engineer.example        # Puertos opcionales para la demo
 ├── README_INGE.md               # Guía de despliegue para el ingeniero
 ├── db-menu.sh                   # Menú interactivo para consultar las bases
+├── scripts/                     # Seeds y automatizaciones
+│   ├── seed-all.sh              # Users + Products + Orders
+│   └── seed-orders.sh           # Órdenes de ejemplo vía API
 ├── docs/API_ENDPOINTS.md        # Documentación de APIs
 ├── GUIA-CI-CD-RENDER.md         # Guía de CI/CD y Render
 ├── GUIA-DOCKER-COMPOSE.md       # Guía detallada de Docker
