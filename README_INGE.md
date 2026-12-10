@@ -342,6 +342,36 @@ La lista completa de endpoints está en:
 docs/API_ENDPOINTS.md
 ```
 
+## 8.1. Menú interactivo de base de datos
+
+También puedes consultar usuarios, productos, órdenes y auditorías desde consola:
+
+```bash
+./db-menu.sh
+```
+
+El script detecta automáticamente si estás usando `compose.yaml` o `compose.engineer.yaml`.
+
+Opciones principales:
+
+1. Usuarios y roles.
+2. Productos y stock.
+3. Reservas de stock.
+4. Auditoría de usuarios/roles.
+5. Auditoría de stock del operador.
+6. Órdenes/facturas.
+7. Auditoría de órdenes.
+8. Usuarios y productos espejo.
+9. Consultar stock por SKU.
+10. Resumen general.
+11. Abrir consola SQL interactiva.
+
+Para forzar un compose:
+
+```bash
+COMPOSE_FILE_OVERRIDE=compose.engineer.yaml ./db-menu.sh
+```
+
 ---
 
 ## 9. Detener y reiniciar

@@ -413,6 +413,7 @@ secure-shop/
 ├── .env.example                 # Variables de entorno de Compose
 ├── .env.engineer.example        # Puertos opcionales para la demo
 ├── README_INGE.md               # Guía de despliegue para el ingeniero
+├── db-menu.sh                   # Menú interactivo para consultar las bases
 ├── docs/API_ENDPOINTS.md        # Documentación de APIs
 ├── GUIA-CI-CD-RENDER.md         # Guía de CI/CD y Render
 ├── GUIA-DOCKER-COMPOSE.md       # Guía detallada de Docker
