@@ -284,6 +284,126 @@ show_order_audit() {
   "
 }
 
+seed_audits() {
+  echo -e "${YELLOW}Insertando datos simulados de auditoría...${RESET}"
+
+  users_sql "$(cat <<'SQL'
+DELETE FROM audit_logs WHERE request_id LIKE 'seed-%';
+
+INSERT INTO audit_logs
+  (actor_username, action, target_username, role_name, details, ip, user_agent, request_id, created_at)
+VALUES
+  ('seed.admin', 'USER_CREATED', 'mgomez', 'CLIENTE',
+   '{"role":"CLIENTE","seeded":true}'::jsonb,
+   '127.0.0.1', 'seed-agent', 'seed-users-001', NOW() - INTERVAL '3 days'),
+  ('seed.admin', 'USER_ROLE_ASSIGNED', 'rvera', 'RECAUDADOR',
+   '{"role":"RECAUDADOR","seeded":true}'::jsonb,
+   '127.0.0.1', 'seed-agent', 'seed-users-002', NOW() - INTERVAL '2 days'),
+  ('seed.admin', 'USER_UPDATED', 'lcastro', NULL,
+   '{"changedFields":["telefono"],"seeded":true}'::jsonb,
+   '127.0.0.1', 'seed-agent', 'seed-users-003', NOW() - INTERVAL '1 day'),
+  ('seed.admin', 'USER_DELETED', 'usuario.eliminado', NULL,
+   '{"softDeleted":true,"seeded":true}'::jsonb,
+   '127.0.0.1', 'seed-agent', 'seed-users-004', NOW() - INTERVAL '12 hours');
+SQL
+)"
+
+  products_sql "$(cat <<'SQL'
+DELETE FROM product_audit_logs WHERE actor_username LIKE 'seed.%';
+
+INSERT INTO product_audit_logs
+  (id, actor_id, actor_username, action, product_id, product_sku,
+   previous_stock, quantity, new_stock, created_at)
+SELECT
+  gen_random_uuid(),
+  '00000000-0000-4000-8000-000000000001'::uuid,
+  'seed.operador',
+  'STOCK_RESTOCK',
+  id,
+  sku,
+  stock,
+  10,
+  stock + 10,
+  NOW() - INTERVAL '3 days'
+FROM products
+WHERE sku = 'PROD-001';
+
+INSERT INTO product_audit_logs
+  (id, actor_id, actor_username, action, product_id, product_sku,
+   previous_stock, quantity, new_stock, created_at)
+SELECT
+  gen_random_uuid(),
+  '00000000-0000-4000-8000-000000000001'::uuid,
+  'seed.operador',
+  'STOCK_RESTOCK_BULK',
+  id,
+  sku,
+  stock,
+  25,
+  stock + 25,
+  NOW() - INTERVAL '2 days'
+FROM products
+WHERE sku = 'PROD-002';
+
+INSERT INTO product_audit_logs
+  (id, actor_id, actor_username, action, product_id, product_sku,
+   previous_stock, quantity, new_stock, created_at)
+SELECT
+  gen_random_uuid(),
+  '00000000-0000-4000-8000-000000000001'::uuid,
+  'seed.operador',
+  'STOCK_RESTOCK',
+  id,
+  sku,
+  stock,
+  5,
+  stock + 5,
+  NOW() - INTERVAL '1 day'
+FROM products
+WHERE sku = 'PROD-003';
+SQL
+)"
+
+  orders_sql "$(cat <<'SQL'
+DELETE FROM order_audit_logs WHERE request_id LIKE 'seed-%';
+
+INSERT INTO order_audit_logs
+  (id, order_id, actor_id, actor_username, actor_role, action,
+   previous_status, new_status, total, items_json,
+   customer_id, customer_username, reason, ip, user_agent,
+   request_id, created_at)
+VALUES
+  (UUID(), UUID(), UUID(), 'seed.recaudador', 'RECAUDADOR', 'ACCEPT',
+   'PENDING', 'CONFIRMED', 1250.00,
+   '[{"productSku":"PROD-001","productName":"Laptop Lenovo ThinkPad","quantity":1,"unitPrice":1200.00,"subtotal":1200.00},{"productSku":"PROD-002","productName":"Mouse Inalámbrico","quantity":2,"unitPrice":25.00,"subtotal":50.00}]',
+   UUID(), 'seed.cliente', NULL, '127.0.0.1', 'seed-agent',
+   'seed-order-001', NOW() - INTERVAL 3 DAY),
+  (UUID(), UUID(), UUID(), 'seed.recaudador', 'RECAUDADOR', 'REJECT',
+   'PENDING', 'CANCELLED', 650.00,
+   '[{"productSku":"PROD-003","productName":"Teclado Mecánico","quantity":10,"unitPrice":65.00,"subtotal":650.00}]',
+   UUID(), 'seed.cliente', 'Pago no confirmado', '127.0.0.1', 'seed-agent',
+   'seed-order-002', NOW() - INTERVAL 2 DAY),
+  (UUID(), UUID(), UUID(), 'seed.cliente', 'CLIENTE', 'CLIENT_CANCEL',
+   'PENDING', 'CANCELLED', 95.50,
+   '[{"productSku":"PROD-004","productName":"Router WiFi 6","quantity":1,"unitPrice":95.50,"subtotal":95.50}]',
+   UUID(), 'seed.cliente', 'Factura cancelada por el cliente', '127.0.0.1', 'seed-agent',
+   'seed-order-003', NOW() - INTERVAL 1 DAY),
+  (UUID(), UUID(), UUID(), 'seed.cliente', 'CLIENTE', 'CART_CLEARED',
+   'CART', 'CANCELLED', 89.99,
+   '[{"productSku":"PROD-005","productName":"SSD 1TB","quantity":1,"unitPrice":89.99,"subtotal":89.99}]',
+   UUID(), 'seed.cliente', 'Carrito eliminado por el cliente', '127.0.0.1', 'seed-agent',
+   'seed-order-004', NOW() - INTERVAL 12 HOUR);
+SQL
+)"
+
+  echo
+  echo -e "${GREEN}Datos simulados insertados:${RESET}"
+
+  users_sql "SELECT COUNT(*) AS auditorias_usuarios_seed FROM audit_logs WHERE request_id LIKE 'seed-%';"
+  products_sql "SELECT COUNT(*) AS auditorias_productos_seed FROM product_audit_logs WHERE actor_username LIKE 'seed.%';"
+  orders_sql "SELECT COUNT(*) AS auditorias_ordenes_seed FROM order_audit_logs WHERE request_id LIKE 'seed-%';"
+}
+
 show_known_users() {
   orders_sql "
     SELECT user_id, username, email, roles, active, synced_at
@@ -396,26 +516,27 @@ show_menu() {
   echo "        SecureShop - Menú de Base de Datos"
   echo "============================================================"
   echo -e "${RESET}"
-  echo "  1) Usuarios y sus roles"
-  echo "  2) Roles"
-  echo "  3) Asignaciones usuario-rol"
-  echo "  4) Auditoría de usuarios/roles"
-  echo "  5) Productos y stock"
+  echo "  1) Abrir consola SQL interactiva"
+  echo "  2) Asignaciones usuario-rol"
+  echo "  3) Auditoría de órdenes"
+  echo "  4) Auditoría de stock del operador"
+  echo "  5) Auditoría de usuarios/roles"
   echo "  6) Categorías"
-  echo "  7) Relaciones producto-categoría"
-  echo "  8) Reservas de stock"
-  echo "  9) Auditoría de stock del operador"
-  echo " 10) Órdenes/facturas"
-  echo " 11) Detalle de una orden/factura por UUID"
-  echo " 12) Auditoría de órdenes"
-  echo " 13) Usuarios espejo en Orders"
-  echo " 14) Productos espejo en Orders"
-  echo " 15) Consultar stock por SKU"
+  echo "  7) Consultar stock por SKU"
+  echo "  8) Detalle de una orden/factura por UUID"
+  echo "  9) Estado de contenedores"
+  echo " 10) Llenar auditorías con datos de prueba"
+  echo " 11) Órdenes/facturas"
+  echo " 12) Productos espejo en Orders"
+  echo " 13) Productos y stock"
+  echo " 14) Relaciones producto-categoría"
+  echo " 15) Reservas de stock"
   echo " 16) Resumen general"
-  echo " 17) Ver tablas de las 3 bases"
-  echo " 18) Estado de contenedores"
-  echo " 19) Abrir consola SQL interactiva"
-  echo " 20) Salir"
+  echo " 17) Roles"
+  echo " 18) Usuarios espejo en Orders"
+  echo " 19) Usuarios y sus roles"
+  echo " 20) Ver tablas de las 3 bases"
+  echo " 21) Salir"
   echo
 }
 
@@ -431,26 +552,27 @@ main() {
     fi
 
     case "$option" in
-      1) show_users ;;
-      2) show_roles ;;
-      3) show_user_roles ;;
-      4) show_users_audit ;;
-      5) show_products ;;
+      1) open_console ;;
+      2) show_user_roles ;;
+      3) show_order_audit ;;
+      4) show_product_audit ;;
+      5) show_users_audit ;;
       6) show_categories ;;
-      7) show_product_categories ;;
-      8) show_reservations ;;
-      9) show_product_audit ;;
-      10) show_orders ;;
-      11) show_order_detail ;;
-      12) show_order_audit ;;
-      13) show_known_users ;;
-      14) show_known_products ;;
-      15) show_stock_by_sku ;;
+      7) show_stock_by_sku ;;
+      8) show_order_detail ;;
+      9) show_status ;;
+      10) seed_audits ;;
+      11) show_orders ;;
+      12) show_known_products ;;
+      13) show_products ;;
+      14) show_product_categories ;;
+      15) show_reservations ;;
       16) show_summary ;;
-      17) show_tables ;;
-      18) show_status ;;
-      19) open_console ;;
-      20)
+      17) show_roles ;;
+      18) show_known_users ;;
+      19) show_users ;;
+      20) show_tables ;;
+      21)
         echo -e "${GREEN}Hasta luego.${RESET}"
         exit 0
         ;;

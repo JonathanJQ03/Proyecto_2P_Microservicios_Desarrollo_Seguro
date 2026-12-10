@@ -352,19 +352,29 @@ También puedes consultar usuarios, productos, órdenes y auditorías desde cons
 
 El script detecta automáticamente si estás usando `compose.yaml` o `compose.engineer.yaml`.
 
-Opciones principales:
+Opciones del menú:
 
-1. Usuarios y roles.
-2. Productos y stock.
-3. Reservas de stock.
-4. Auditoría de usuarios/roles.
-5. Auditoría de stock del operador.
-6. Órdenes/facturas.
-7. Auditoría de órdenes.
-8. Usuarios y productos espejo.
-9. Consultar stock por SKU.
-10. Resumen general.
-11. Abrir consola SQL interactiva.
+1. Abrir consola SQL interactiva.
+2. Asignaciones usuario-rol.
+3. Auditoría de órdenes.
+4. Auditoría de stock del operador.
+5. Auditoría de usuarios/roles.
+6. Categorías.
+7. Consultar stock por SKU.
+8. Detalle de una orden/factura por UUID.
+9. Estado de contenedores.
+10. Llenar auditorías con datos de prueba.
+11. Órdenes/facturas.
+12. Productos espejo en Orders.
+13. Productos y stock.
+14. Relaciones producto-categoría.
+15. Reservas de stock.
+16. Resumen general.
+17. Roles.
+18. Usuarios espejo en Orders.
+19. Usuarios y sus roles.
+20. Ver tablas de las 3 bases.
+21. Salir.
 
 Para forzar un compose:
 
