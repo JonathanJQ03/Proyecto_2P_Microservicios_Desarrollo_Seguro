@@ -350,16 +350,21 @@ Desde la raíz del repositorio:
 # 1. Crea tu archivo de entorno a partir del ejemplo
 cp .env.example .env
 
-# 2. Edita .env y reemplaza las contraseñas y el secreto JWT
-#    (USERS_DB_PASSWORD, PRODUCT_DB_PASSWORD, ORDER_DB_PASSWORD,
-#     ORDER_DB_ROOT_PASSWORD, JWT_SECRET)
+# 2. Para demo local puedes usar los valores tal cual.
+#    Para producción cambia las contraseñas, JWT_SECRET,
+#    INTERNAL_SERVICE_TOKEN y desactiva DEMO_ACCESS_CODE.
 
 # 3. Construye y levanta todos los servicios
 docker compose up --build -d
 
-# 4. Verifica el estado
+# 4. Carga usuarios, productos y órdenes de ejemplo
+./scripts/seed-all.sh
+
+# 5. Verifica el estado
 docker compose ps
 ```
+
+El `.env.example` ya incluye usuarios de prueba `@example.com`, el OTP `123456` y un SMTP local ficticio. No necesitas configurar tu correo real para la demo.
 
 Una vez que los contenedores estén saludables:
 
@@ -400,11 +405,15 @@ Este compose incluye usuarios demo para todos los roles, seed automático y docu
 
 - `jperez` — `ADMIN`
 - `mgomez` — `CLIENTE`
+- `lcastro` — `CLIENTE`
 - `amendoza` — `OPERADOR`
 - `rvera` — `RECAUDADOR`
+- `cvega` — `CLIENTE + OPERADOR`
 
 Contraseña común: `ClaveSegura2026!`
 Código MFA demo: `123456`
+
+Estas mismas cuentas son las que usan las colecciones de `postman/`. No se envía correo real para ellas.
 
 Consulta [`README_INGE.md`](README_INGE.md) para el procedimiento completo y [`docs/API_ENDPOINTS.md`](docs/API_ENDPOINTS.md) para la lista de endpoints.
 
@@ -412,7 +421,11 @@ Consulta [`README_INGE.md`](README_INGE.md) para el procedimiento completo y [`d
 
 ## Variables de entorno
 
-El archivo `.env` de la raíz alimenta a `compose.yaml`. Las variables mínimas son:
+El archivo `.env` de la raíz alimenta a `compose.yaml`.
+
+El archivo `.env.example` incluido es una configuración de **demostración local**: contiene contraseñas demo, secretos demo, usuarios `@example.com`, OTP `123456` y `MAIL_FROM=demo@example.com`. Para producción debes reemplazar esos valores.
+
+Las variables mínimas son:
 
 | Variable | Descripción |
 | --- | --- |
@@ -427,6 +440,8 @@ Variables opcionales relevantes:
 | Variable | Descripción |
 | --- | --- |
 | `FRONTEND_PORT`, `USERS_PORT`, `PRODUCT_PORT`, `ORDER_PORT` | Puertos publicados en el host. |
+| `USERS_NODE_ENV` | Entorno de Users. `development` habilita el OTP demo para cuentas del seed. |
+| `INTERNAL_SERVICE_TOKEN` | Token compartido entre Products y Orders para inventario interno. |
 | `CORS_ORIGINS` | Orígenes permitidos por el servicio de usuarios. |
 | `NEXT_PUBLIC_USERS_API_URL` | URL del API de usuarios que consume el frontend. |
 | `PRODUCT_ENABLE_SEED` | Activa el seed del catálogo (`true`/`false`). |
@@ -648,8 +663,8 @@ secure-shop/
 ├── compose.yaml                 # Orquestación de los 7 servicios
 ├── compose.engineer.yaml        # Demo para evaluación con seed y usuarios por rol
 ├── render.yaml                  # Blueprint de despliegue en Render
-├── .env.example                 # Variables de entorno de Compose
-├── .env.engineer.example        # Puertos opcionales para la demo
+├── .env.example                 # Variables demo locales (usuarios @example.com)
+├── .env.engineer.example        # Puertos y usuarios demo de referencia
 ├── README_INGE.md               # Guía de despliegue para el ingeniero
 ├── db-menu.sh                   # Menú interactivo para consultar las bases
 ├── scripts/                     # Seeds y automatizaciones

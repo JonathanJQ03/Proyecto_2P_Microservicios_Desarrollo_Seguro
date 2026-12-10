@@ -71,10 +71,14 @@ Respuestas esperadas:
 
 ```bash
 cp .env.example .env
-# Editar .env y cambiar contraseñas, JWT_SECRET e INTERNAL_SERVICE_TOKEN
+# Para demo local puedes usar .env.example tal cual.
+# Para producción cambia contraseñas, JWT_SECRET, INTERNAL_SERVICE_TOKEN
+# y desactiva DEMO_ACCESS_CODE.
 docker compose up --build -d
 ./scripts/seed-all.sh
 ```
+
+El `.env.example` ya incluye los usuarios de prueba `@example.com`, el OTP `123456` y `MAIL_FROM=demo@example.com`. No necesitas configurar un correo real para la demo.
 
 En este compose, Orders usa el puerto `8081`:
 

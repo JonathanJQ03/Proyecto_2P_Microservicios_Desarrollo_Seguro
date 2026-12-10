@@ -29,6 +29,18 @@ Incluye:
   - `8000` products
   - `8080` orders
 
+### 1.1. Opción alternativa con `compose.yaml`
+
+El compose recomendado para la demo es `compose.engineer.yaml`. Si prefieres usar el compose estándar:
+
+```bash
+cp .env.example .env
+docker compose up --build -d
+./scripts/seed-all.sh
+```
+
+`.env.example` ya trae valores locales de demostración, usuarios `@example.com`, OTP `123456` y un SMTP ficticio. No necesitas configurar un correo real.
+
 ---
 
 ## 2. Levantar todo

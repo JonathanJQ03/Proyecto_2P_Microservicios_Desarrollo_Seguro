@@ -151,7 +151,7 @@ La colección de Productos incluye una carpeta `99 - Inventario interno (debug)`
 DemoInternalServiceToken2026
 ```
 
-Esos endpoints los usa Orders, no el frontend. En el compose estándar el token cambia según `INTERNAL_SERVICE_TOKEN`.
+Esos endpoints los usa Orders, no el frontend. En producción el token cambia según `INTERNAL_SERVICE_TOKEN`; el `.env.example` de demo usa el mismo valor que `compose.engineer.yaml`.
 
 ## Guía completa de Órdenes
 
@@ -172,6 +172,9 @@ docker compose -f compose.engineer.yaml up --build -d
 O con el compose estándar:
 
 ```bash
+cp .env.example .env
 docker compose up --build -d
 ./scripts/seed-all.sh
 ```
+
+`.env.example` ya trae los usuarios de prueba, el OTP `123456` y `MAIL_FROM=demo@example.com`. No necesitas un correo real para la demo.
