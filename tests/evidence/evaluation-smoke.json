@@ -1,0 +1,136 @@
+{
+  "fecha": "2026-12-10T14:58:32.987773+00:00",
+  "pruebas": [
+    {
+      "caso": "usuarios",
+      "http": 200,
+      "esperado": [
+        200
+      ],
+      "cumple": true
+    },
+    {
+      "caso": "productos",
+      "http": 200,
+      "esperado": [
+        200
+      ],
+      "cumple": true
+    },
+    {
+      "caso": "ordenes",
+      "http": 200,
+      "esperado": [
+        200
+      ],
+      "cumple": true
+    },
+    {
+      "caso": "login jperez",
+      "http": 200,
+      "esperado": [
+        200
+      ],
+      "cumple": true
+    },
+    {
+      "caso": "login mgomez",
+      "http": 200,
+      "esperado": [
+        200
+      ],
+      "cumple": true
+    },
+    {
+      "caso": "login rvera",
+      "http": 200,
+      "esperado": [
+        200
+      ],
+      "cumple": true
+    },
+    {
+      "caso": "login lcastro",
+      "http": 200,
+      "esperado": [
+        200
+      ],
+      "cumple": true
+    },
+    {
+      "caso": "anónimo no crea",
+      "http": 401,
+      "esperado": [
+        401
+      ],
+      "cumple": true
+    },
+    {
+      "caso": "ADMIN no crea",
+      "http": 403,
+      "esperado": [
+        403
+      ],
+      "cumple": true
+    },
+    {
+      "caso": "cantidad inválida",
+      "http": 400,
+      "esperado": [
+        400
+      ],
+      "cumple": true
+    },
+    {
+      "caso": "cliente crea checkout",
+      "http": 201,
+      "esperado": [
+        201
+      ],
+      "cumple": true
+    },
+    {
+      "caso": "cliente consulta propia",
+      "http": 200,
+      "esperado": [
+        200
+      ],
+      "cumple": true
+    },
+    {
+      "caso": "cliente ajeno rechazado",
+      "http": 403,
+      "esperado": [
+        403,
+        404
+      ],
+      "cumple": true
+    },
+    {
+      "caso": "recaudador acepta",
+      "http": 200,
+      "esperado": [
+        200
+      ],
+      "cumple": true
+    },
+    {
+      "caso": "factura",
+      "http": 200,
+      "esperado": [
+        200
+      ],
+      "cumple": true
+    },
+    {
+      "caso": "producto inexistente rechazado",
+      "http": 404,
+      "esperado": [
+        404
+      ],
+      "cumple": true
+    }
+  ],
+  "tokens_almacenados": false,
+  "alcance": "Smoke HTTP reproducible; requiere complementar rollback SQL y pruebas de concurrencia en CI."
+}
