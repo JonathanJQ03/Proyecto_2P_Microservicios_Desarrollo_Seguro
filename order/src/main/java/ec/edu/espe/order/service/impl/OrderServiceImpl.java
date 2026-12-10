@@ -11,6 +11,9 @@ import ec.edu.espe.order.client.ProductServiceClient;
 import ec.edu.espe.order.client.UserServiceClient;
 import ec.edu.espe.order.dto.CreateOrderItemRequest;
 import ec.edu.espe.order.dto.CreateOrderRequest;
+import ec.edu.espe.order.dto.InvoiceCustomerResponse;
+import ec.edu.espe.order.dto.InvoiceItemResponse;
+import ec.edu.espe.order.dto.InvoiceResponse;
 import ec.edu.espe.order.dto.OrderAuditContext;
 import ec.edu.espe.order.dto.OrderAuditResponse;
 import ec.edu.espe.order.dto.OrderItemResponse;
@@ -40,6 +43,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -327,6 +331,96 @@ public class OrderServiceImpl implements OrderService {
         }
 
         return toResponse(order);
+    }
+
+    @Override
+    public InvoiceResponse getInvoice(UUID id, String authorization) {
+
+        AuthenticatedUser user = userServiceClient.me(authorization);
+        Order order = requireOrder(id);
+
+        if (!user.hasRole("RECAUDADOR")
+                && !order.getUserId().equals(user.userId())) {
+
+            throw new BussinessException(
+                    HttpStatus.FORBIDDEN,
+                    "Solo el dueño de la factura o un RECAUDADOR puede consultarla"
+            );
+        }
+
+        OrderAuditLog accepted = auditRepository
+                .findFirstByOrderIdAndActionOrderByCreatedAtDesc(id, "ACCEPT")
+                .orElse(null);
+
+        OrderAuditLog rejected = auditRepository
+                .findFirstByOrderIdAndActionOrderByCreatedAtDesc(id, "REJECT")
+                .orElse(null);
+
+        List<InvoiceItemResponse> items = order.getItems() == null
+                ? List.of()
+                : order.getItems().stream()
+                .map(item -> InvoiceItemResponse.builder()
+                        .productId(item.getProductId())
+                        .productSku(item.getProductSku())
+                        .productName(item.getProductName())
+                        .quantity(item.getQuantity())
+                        .unitPrice(item.getUnitPrice())
+                        .subtotal(item.getSubtotal())
+                        .build())
+                .toList();
+
+        InvoiceCustomerResponse customer = order.getUser() == null
+                ? null
+                : InvoiceCustomerResponse.builder()
+                .id(order.getUser().getUserId())
+                .username(order.getUser().getUsername())
+                .email(order.getUser().getEmail())
+                .build();
+
+        return InvoiceResponse.builder()
+                .invoiceId(order.getId())
+                .invoiceNumber(invoiceNumber(order))
+                .orderId(order.getId())
+                .status(invoiceStatus(order.getStatus()))
+                .statusCode(order.getStatus().name())
+                .issuedAt(order.getCreatedAt())
+                .updatedAt(order.getUpdatedAt())
+                .customer(customer)
+                .items(items)
+                .subtotal(order.getTotal())
+                .tax(BigDecimal.ZERO.setScale(2))
+                .total(order.getTotal())
+                .observations(order.getObservations())
+                .acceptedBy(accepted == null ? null : accepted.getActorUsername())
+                .acceptedAt(accepted == null ? null : accepted.getCreatedAt())
+                .rejectedBy(rejected == null ? null : rejected.getActorUsername())
+                .rejectedAt(rejected == null ? null : rejected.getCreatedAt())
+                .rejectionReason(rejected == null ? null : rejected.getReason())
+                .build();
+    }
+
+    private String invoiceStatus(OrderStatus status) {
+
+        return switch (status) {
+            case CART -> "CARRITO";
+            case PENDING -> "EN ESPERA";
+            case CONFIRMED -> "ACEPTADA";
+            case COMPLETED -> "COMPLETADA";
+            case CANCELLED -> "RECHAZADA";
+        };
+    }
+
+    private String invoiceNumber(Order order) {
+
+        String year = order.getCreatedAt() == null
+                ? ""
+                : String.valueOf(order.getCreatedAt().atZone(ZoneOffset.UTC).getYear());
+
+        String shortId = order.getId().toString()
+                .substring(0, 8)
+                .toUpperCase();
+
+        return "FAC-" + year + "-" + shortId;
     }
 
     @Override

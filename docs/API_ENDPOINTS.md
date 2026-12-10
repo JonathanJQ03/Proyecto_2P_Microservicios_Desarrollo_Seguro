@@ -494,9 +494,75 @@ Solo `RECAUDADOR`.
 |---|---|---|
 | `GET` | `http://localhost:8080/api/v1/orders` | Listar órdenes |
 | `GET` | `http://localhost:8080/api/v1/orders/{id}` | Ver orden |
+| `GET` | `http://localhost:8080/api/v1/orders/{id}/invoice` | Ver factura detallada |
 | `POST` | `http://localhost:8080/api/v1/orders/{id}/accept` | Aceptar orden |
 | `POST` | `http://localhost:8080/api/v1/orders/{id}/reject` | Rechazar orden |
 | `PATCH` | `http://localhost:8080/api/v1/orders/{id}/status` | Cambiar estado |
+
+### Factura detallada
+
+```http
+GET http://localhost:8080/api/v1/orders/{orderId}/invoice
+Authorization: Bearer TOKEN_CLIENTE_O_RECAUDADOR
+```
+
+Estados de factura:
+
+| Estado de orden | Estado de factura |
+|---|---|
+| `PENDING` | `EN ESPERA` |
+| `CONFIRMED` | `ACEPTADA` |
+| `COMPLETED` | `COMPLETADA` |
+| `CANCELLED` | `RECHAZADA` |
+
+Respuesta:
+
+```json
+{
+  "invoiceId": "UUID_DE_LA_ORDEN",
+  "invoiceNumber": "FAC-2026-ABC12345",
+  "orderId": "UUID_DE_LA_ORDEN",
+  "status": "EN ESPERA",
+  "statusCode": "PENDING",
+  "issuedAt": "2026-12-10T04:05:14Z",
+  "updatedAt": "2026-12-10T04:05:15Z",
+  "customer": {
+    "id": "UUID_CLIENTE",
+    "username": "mgomez",
+    "email": "mgomez@example.com"
+  },
+  "items": [
+    {
+      "productId": "UUID_PRODUCTO",
+      "productSku": "PROD-001",
+      "productName": "Laptop Lenovo ThinkPad",
+      "quantity": 1,
+      "unitPrice": 1200.00,
+      "subtotal": 1200.00
+    }
+  ],
+  "subtotal": 1200.00,
+  "tax": 0.00,
+  "total": 1200.00,
+  "observations": "factura de prueba",
+  "acceptedBy": null,
+  "acceptedAt": null,
+  "rejectedBy": null,
+  "rejectedAt": null,
+  "rejectionReason": null
+}
+```
+
+Después de aceptar, el mismo endpoint devuelve:
+
+```json
+{
+  "status": "ACEPTADA",
+  "statusCode": "CONFIRMED",
+  "acceptedBy": "rvera",
+  "acceptedAt": "2026-12-10T04:05:15Z"
+}
+```
 
 ### Aceptar
 

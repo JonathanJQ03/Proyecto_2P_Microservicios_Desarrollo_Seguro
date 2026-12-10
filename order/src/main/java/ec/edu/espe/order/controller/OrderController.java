@@ -2,6 +2,7 @@ package ec.edu.espe.order.controller;
 
 import ec.edu.espe.order.dto.CreateOrderItemRequest;
 import ec.edu.espe.order.dto.CreateOrderRequest;
+import ec.edu.espe.order.dto.InvoiceResponse;
 import ec.edu.espe.order.dto.OrderAuditContext;
 import ec.edu.espe.order.dto.OrderOperationResponse;
 import ec.edu.espe.order.dto.OrderResponse;
@@ -55,6 +56,14 @@ public class OrderController {
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization
     ) {
         return service.findAll(pageable, authorization);
+    }
+
+    @GetMapping("/{id}/invoice")
+    public InvoiceResponse getInvoice(
+            @PathVariable UUID id,
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization
+    ) {
+        return service.getInvoice(id, authorization);
     }
 
     @GetMapping("/{id}")

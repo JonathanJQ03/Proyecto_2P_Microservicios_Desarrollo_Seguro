@@ -2,6 +2,7 @@ package ec.edu.espe.order.service;
 
 import ec.edu.espe.order.dto.CreateOrderItemRequest;
 import ec.edu.espe.order.dto.CreateOrderRequest;
+import ec.edu.espe.order.dto.InvoiceResponse;
 import ec.edu.espe.order.dto.OrderAuditContext;
 import ec.edu.espe.order.dto.OrderOperationResponse;
 import ec.edu.espe.order.dto.OrderResponse;
@@ -27,6 +28,8 @@ public interface OrderService {
     Page<OrderResponse> findAll(Pageable pageable, String authorization);
 
     OrderResponse findById(UUID id, String authorization);
+
+    InvoiceResponse getInvoice(UUID id, String authorization);
 
     OrderOperationResponse accept(UUID id, String authorization, OrderAuditContext context);
 
