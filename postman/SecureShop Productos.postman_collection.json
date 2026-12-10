@@ -1,0 +1,1525 @@
+{
+  "info": {
+    "_postman_id": "fbac47ae-8e91-4092-85e5-2b15bfbcda86",
+    "name": "SecureShop Productos",
+    "description": "Colección de Products, categorías y relaciones. Usa URLs completas, sin environments. Las lecturas aceptan cualquier usuario autenticado; las escrituras son solo OPERADOR. Usa amendoza para el token OPERADOR y mgomez para probar los 403 de CLIENTE.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "46940263"
+  },
+  "item": [
+    {
+      "name": "00 - Health",
+      "item": [
+        {
+          "name": "Status Products MS",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/health",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "health"
+              ],
+              "port": "8000"
+            },
+            "response": []
+          },
+          "response": [],
+          "description": "Público. Debe responder status=ok."
+        }
+      ]
+    },
+    {
+      "name": "01 - Autenticación",
+      "item": [
+        {
+          "name": "1.1 Login OPERADOR",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/auth/login",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"amendoza\",\n  \"password\": \"ClaveSegura2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "OPERADOR demo: amendoza. Copia el challengeId en 1.2."
+        },
+        {
+          "name": "1.2 Verificar OTP OPERADOR",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/auth/email-code/verify",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "email-code",
+                "verify"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"challengeId\": \"PEGAR_CHALLENGE_ID_OPERADOR\",\n  \"code\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Código demo: 123456. Copia el accessToken y úsalo en PEGAR_ACCESS_TOKEN_OPERADOR."
+        },
+        {
+          "name": "1.3 Perfil OPERADOR",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/users/me",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "me"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_OPERADOR",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Verifica que el token tenga el rol OPERADOR."
+        },
+        {
+          "name": "1.4 Login CLIENTE",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/auth/login",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"mgomez\",\n  \"password\": \"ClaveSegura2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "CLIENTE demo: mgomez. Se usa para probar lecturas y los 403 de escritura."
+        },
+        {
+          "name": "1.5 Verificar OTP CLIENTE",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/auth/email-code/verify",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "email-code",
+                "verify"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"challengeId\": \"PEGAR_CHALLENGE_ID_CLIENTE\",\n  \"code\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Código demo: 123456."
+        },
+        {
+          "name": "1.6 Perfil CLIENTE",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/users/me",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "me"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_CLIENTE",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Verifica que el token tenga el rol CLIENTE."
+        }
+      ],
+      "description": "Las lecturas aceptan cualquier usuario autenticado. Las escrituras son solo OPERADOR."
+    },
+    {
+      "name": "02 - Catálogo (lectura)",
+      "item": [
+        {
+          "name": "2.1 Listar productos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/products/?page=1&limit=20",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products"
+              ],
+              "port": "8000",
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_OPERADOR",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Cualquier usuario autenticado. Copia el id del producto para los requests de detalle."
+        },
+        {
+          "name": "2.2 Listar productos disponibles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/products/available?page=1&limit=20",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                "available"
+              ],
+              "port": "8000",
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_OPERADOR",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Solo productos con stock mayor a cero."
+        },
+        {
+          "name": "2.3 Detalle de producto",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/products/PEGAR_PRODUCT_ID",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                "PEGAR_PRODUCT_ID"
+              ],
+              "port": "8000"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_OPERADOR",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Reemplaza PEGAR_PRODUCT_ID por un UUID de 2.1."
+        },
+        {
+          "name": "2.4 Listar categorías",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/categories/?page=1&limit=20",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "categories"
+              ],
+              "port": "8000",
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_OPERADOR",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Cualquier usuario autenticado."
+        },
+        {
+          "name": "2.5 Detalle de categoría",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/categories/PEGAR_CATEGORY_ID",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "categories",
+                "PEGAR_CATEGORY_ID"
+              ],
+              "port": "8000"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_OPERADOR",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Reemplaza PEGAR_CATEGORY_ID por un UUID de 2.4."
+        },
+        {
+          "name": "2.6 Listar relaciones producto-categoría",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/product-categories/?page=1&limit=20",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "product-categories"
+              ],
+              "port": "8000",
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_OPERADOR",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Cualquier usuario autenticado."
+        },
+        {
+          "name": "2.7 Categorías de un producto",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/product-categories/by-product/PEGAR_PRODUCT_ID",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "product-categories",
+                "by-product",
+                "PEGAR_PRODUCT_ID"
+              ],
+              "port": "8000"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_OPERADOR",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Cualquier usuario autenticado."
+        },
+        {
+          "name": "2.8 Productos de una categoría",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/product-categories/by-category/PEGAR_CATEGORY_ID",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "product-categories",
+                "by-category",
+                "PEGAR_CATEGORY_ID"
+              ],
+              "port": "8000"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_OPERADOR",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Cualquier usuario autenticado."
+        },
+        {
+          "name": "2.9 Detalle de relación",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/product-categories/PEGAR_RELATION_ID",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "product-categories",
+                "PEGAR_RELATION_ID"
+              ],
+              "port": "8000"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_OPERADOR",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Reemplaza PEGAR_RELATION_ID por un UUID de 2.6."
+        }
+      ]
+    },
+    {
+      "name": "03 - Stock (OPERADOR)",
+      "item": [
+        {
+          "name": "3.1 Ver stock del operador",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/products/operator/stock?page=1&limit=100",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                "operator",
+                "stock"
+              ],
+              "port": "8000",
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_OPERADOR",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Solo OPERADOR. Incluye low_stock y alert cuando el stock es <= 3."
+        },
+        {
+          "name": "3.2 Reponer stock",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/products/operator/restock",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                "operator",
+                "restock"
+              ],
+              "port": "8000"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_OPERADOR",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"PROD-003\",\n  \"quantity\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Solo OPERADOR. Suma stock y registra auditoría en product_audit_logs."
+        },
+        {
+          "name": "3.3 Reponer stock masivo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/products/operator/restock/bulk",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                "operator",
+                "restock",
+                "bulk"
+              ],
+              "port": "8000"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_OPERADOR",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"sku\": \"PROD-001\",\n      \"quantity\": 2\n    },\n    {\n      \"sku\": \"PROD-002\",\n      \"quantity\": 10\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Solo OPERADOR. Cada movimiento se audita."
+        }
+      ]
+    },
+    {
+      "name": "04 - CRUD de productos (OPERADOR)",
+      "item": [
+        {
+          "name": "4.1 Crear producto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/products/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products"
+              ],
+              "port": "8000"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_OPERADOR",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"PROD-100\",\n  \"nombre\": \"Monitor LG 27\",\n  \"descripcion\": \"Monitor IPS Full HD\",\n  \"marca\": \"LG\",\n  \"precio_venta\": 249.99,\n  \"stock\": 15,\n  \"stock_minimo\": 3,\n  \"estado\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Solo OPERADOR. Si el SKU ya existe responde 409."
+        },
+        {
+          "name": "4.2 Actualizar producto",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/products/PEGAR_PRODUCT_ID",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                "PEGAR_PRODUCT_ID"
+              ],
+              "port": "8000"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_OPERADOR",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"precio_venta\": 229.99,\n  \"stock\": 25,\n  \"stock_minimo\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Solo OPERADOR. Actualización parcial."
+        },
+        {
+          "name": "4.3 Eliminar producto",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/products/PEGAR_PRODUCT_ID",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                "PEGAR_PRODUCT_ID"
+              ],
+              "port": "8000"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_OPERADOR",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Solo OPERADOR. Eliminación lógica. PRUEBA DESTRUCTIVA."
+        }
+      ]
+    },
+    {
+      "name": "05 - CRUD de categorías (OPERADOR)",
+      "item": [
+        {
+          "name": "5.1 Crear categoría",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/categories/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "categories"
+              ],
+              "port": "8000"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_OPERADOR",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"AUD\",\n  \"nombre\": \"Audio\",\n  \"descripcion\": \"Equipos de audio\",\n  \"estado\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Solo OPERADOR. Si el código ya existe responde 409."
+        },
+        {
+          "name": "5.2 Actualizar categoría",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/categories/PEGAR_CATEGORY_ID",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "categories",
+                "PEGAR_CATEGORY_ID"
+              ],
+              "port": "8000"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_OPERADOR",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Audio y Video\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Solo OPERADOR."
+        },
+        {
+          "name": "5.3 Eliminar categoría",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/categories/PEGAR_CATEGORY_ID",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "categories",
+                "PEGAR_CATEGORY_ID"
+              ],
+              "port": "8000"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_OPERADOR",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Solo OPERADOR. Eliminación lógica. PRUEBA DESTRUCTIVA."
+        }
+      ]
+    },
+    {
+      "name": "06 - Relaciones producto-categoría (OPERADOR)",
+      "item": [
+        {
+          "name": "6.1 Asignar categoría a producto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/product-categories/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "product-categories"
+              ],
+              "port": "8000"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_OPERADOR",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"PEGAR_PRODUCT_ID\",\n  \"category_id\": \"PEGAR_CATEGORY_ID\",\n  \"estado\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Solo OPERADOR. Reemplaza los UUID."
+        },
+        {
+          "name": "6.2 Actualizar relación",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/product-categories/PEGAR_RELATION_ID",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "product-categories",
+                "PEGAR_RELATION_ID"
+              ],
+              "port": "8000"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_OPERADOR",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Solo OPERADOR."
+        },
+        {
+          "name": "6.3 Eliminar relación",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/product-categories/PEGAR_RELATION_ID",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "product-categories",
+                "PEGAR_RELATION_ID"
+              ],
+              "port": "8000"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_OPERADOR",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Solo OPERADOR. PRUEBA DESTRUCTIVA."
+        }
+      ]
+    },
+    {
+      "name": "07 - Pruebas RBAC",
+      "item": [
+        {
+          "name": "7.1 CLIENTE intenta crear producto (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/products/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products"
+              ],
+              "port": "8000"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_CLIENTE",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"PROD-999\",\n  \"nombre\": \"Producto no permitido\",\n  \"precio_venta\": 10,\n  \"stock\": 1,\n  \"stock_minimo\": 1,\n  \"estado\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Resultado esperado: 403. CLIENTE no modifica Products."
+        },
+        {
+          "name": "7.2 RECAUDADOR intenta reponer stock (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/products/operator/restock",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                "operator",
+                "restock"
+              ],
+              "port": "8000"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_RECAUDADOR",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"PROD-001\",\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Resultado esperado: 403. RECAUDADOR solo administra Orders."
+        },
+        {
+          "name": "7.3 ADMIN intenta actualizar producto (403)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/products/PEGAR_PRODUCT_ID",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                "PEGAR_PRODUCT_ID"
+              ],
+              "port": "8000"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_ADMIN",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stock\": 99\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Resultado esperado: 403. ADMIN solo administra Users."
+        },
+        {
+          "name": "7.4 Sin token intenta listar productos (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/products/?page=1&limit=20",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products"
+              ],
+              "port": "8000",
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "response": []
+          },
+          "response": [],
+          "description": "Resultado esperado: 401."
+        }
+      ]
+    },
+    {
+      "name": "99 - Inventario interno (debug)",
+      "item": [
+        {
+          "name": "99.1 Resolver productos",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Internal-Token",
+                "value": "DemoInternalServiceToken2026"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/internal/inventory/resolve",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "internal",
+                "inventory",
+                "resolve"
+              ],
+              "port": "8000"
+            },
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"sku\": \"PROD-001\"\n    },\n    {\n      \"nombre\": \"Mouse Inalámbrico\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Endpoint interno usado por Orders. No se llama desde el frontend. En compose.engineer.yaml el token es DemoInternalServiceToken2026; en compose.yaml cambia según INTERNAL_SERVICE_TOKEN."
+        },
+        {
+          "name": "99.2 Reservar stock",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Internal-Token",
+                "value": "DemoInternalServiceToken2026"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/internal/inventory/reserve",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "internal",
+                "inventory",
+                "reserve"
+              ],
+              "port": "8000"
+            },
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"PEGAR_ORDER_ID\",\n  \"userId\": \"PEGAR_USER_ID\",\n  \"items\": [\n    {\n      \"productId\": \"PEGAR_PRODUCT_ID\",\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Solo debug. Reserva y descuenta stock. Si lo ejecutas manualmente, debes liberar o confirmar la reserva después."
+        },
+        {
+          "name": "99.3 Confirmar reserva",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Internal-Token",
+                "value": "DemoInternalServiceToken2026"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/internal/inventory/confirm",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "internal",
+                "inventory",
+                "confirm"
+              ],
+              "port": "8000"
+            },
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"PEGAR_ORDER_ID\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Solo debug."
+        },
+        {
+          "name": "99.4 Liberar reservas",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Internal-Token",
+                "value": "DemoInternalServiceToken2026"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/internal/inventory/release",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "internal",
+                "inventory",
+                "release"
+              ],
+              "port": "8000"
+            },
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservationIds\": [\n    \"PEGAR_RESERVATION_ID\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Solo debug. Devuelve el stock reservado."
+        }
+      ]
+    }
+  ]
+}

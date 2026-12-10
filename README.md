@@ -187,6 +187,28 @@ Usa los usuarios demo y el código `123456`. No requiere Postman.
 >
 > Para reiniciar desde cero: `docker compose -f compose.engineer.yaml down -v`.
 
+### Colecciones Postman
+
+Las colecciones están incluidas en `postman/` y usan URLs completas, sin environments ni scripts:
+
+| Archivo | Contenido |
+|---|---|
+| `SecureShop Users.postman_collection.json` | Login, OTP, usuarios, roles, asignaciones, módulos y pruebas RBAC |
+| `SecureShop Productos.postman_collection.json` | Catálogo, stock, CRUD de productos/categorías, relaciones y pruebas RBAC |
+| `SecureShop Order.postman_collection.json` | Carrito, checkout, facturas, aceptar/rechazar y pruebas RBAC |
+
+Para usarlas:
+
+1. Importar los tres archivos en Postman.
+2. Ejecutar el login del rol que se necesite.
+3. Copiar el `challengeId` al request de verificación OTP.
+4. Copiar el `accessToken` y pegarlo en los requests con `PEGAR_ACCESS_TOKEN_*`.
+5. Reemplazar los placeholders `PEGAR_USER_ID`, `PEGAR_PRODUCT_ID`, `PEGAR_ORDER_ID`, etc. con los UUID obtenidos de las listas.
+
+Las colecciones usan Orders en `8080` (compose del ingeniero). En desarrollo, si Orders está en `8081`, cambia el puerto en las solicitudes de órdenes.
+
+La guía detallada está en [`postman/README.md`](postman/README.md).
+
 ### Dockerfiles incluidos
 
 | Componente | Dockerfile |
@@ -214,6 +236,7 @@ La guía detallada está en [`README_INGE.md`](README_INGE.md).
 - [Resumen de implementación](#resumen-de-implementación)
 - [Levantar todo para evaluación](#levantar-todo-para-evaluación)
 - [Seed de datos de ejemplo](#seed-de-datos-de-ejemplo)
+- [Colecciones Postman](#colecciones-postman)
 - [Arquitectura](#arquitectura)
 - [Tecnologías](#tecnologías)
 - [Funcionalidades](#funcionalidades)
@@ -623,6 +646,11 @@ secure-shop/
 ├── scripts/                     # Seeds y automatizaciones
 │   ├── seed-all.sh              # Users + Products + Orders
 │   └── seed-orders.sh           # Órdenes de ejemplo vía API
+├── postman/                     # Colecciones Postman listas para importar
+│   ├── README.md
+│   ├── SecureShop Users.postman_collection.json
+│   ├── SecureShop Productos.postman_collection.json
+│   └── SecureShop Order.postman_collection.json
 ├── docs/API_ENDPOINTS.md        # Documentación de APIs
 ├── GUIA-CI-CD-RENDER.md         # Guía de CI/CD y Render
 ├── GUIA-DOCKER-COMPOSE.md       # Guía detallada de Docker
@@ -638,6 +666,7 @@ secure-shop/
 
 - [`README_INGE.md`](README_INGE.md) — despliegue de demostración para el ingeniero.
 - [`docs/API_ENDPOINTS.md`](docs/API_ENDPOINTS.md) — referencia completa de endpoints.
+- [`postman/README.md`](postman/README.md) — importación y uso de las colecciones Postman.
 - [`GUIA-DOCKER-COMPOSE.md`](GUIA-DOCKER-COMPOSE.md) — construcción de imágenes, Dockerfiles y funcionamiento de Compose.
 - [`GUIA-CI-CD-RENDER.md`](GUIA-CI-CD-RENDER.md) — flujo de integración y despliegue continuo.
 - [`product-service/README.md`](product-service/README.md) — puesta en marcha detallada del catálogo.

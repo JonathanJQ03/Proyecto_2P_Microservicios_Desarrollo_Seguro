@@ -847,6 +847,16 @@ X-Internal-Token: DemoInternalServiceToken2026
 
 No necesitas environments.
 
+Las colecciones listas para importar están en:
+
+```text
+postman/SecureShop Users.postman_collection.json
+postman/SecureShop Productos.postman_collection.json
+postman/SecureShop Order.postman_collection.json
+```
+
+Incluyen URLs completas, autenticación por rol, ejemplos de carrito/factura y pruebas RBAC. La guía de uso está en [`postman/README.md`](../postman/README.md).
+
 Para cada request privado:
 
 ```text

@@ -1,0 +1,1944 @@
+{
+  "info": {
+    "_postman_id": "45b1695e-4229-40f6-b899-216197b0706d",
+    "name": "SecureShop Users",
+    "description": "Colección de Users, Roles y asignación de roles. Usa URLs completas, sin environments. Contraseña demo: ClaveSegura2026!. OTP demo: 123456. Después del login copia el challengeId al request de verificación y el accessToken al header Authorization de los requests privados.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "46940263"
+  },
+  "item": [
+    {
+      "name": "00 - Health",
+      "item": [
+        {
+          "name": "Status Users MS",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/health",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "health"
+              ],
+              "port": "3001"
+            },
+            "response": []
+          },
+          "response": [],
+          "description": "Público. Debe responder status=ok y service=user-service."
+        }
+      ]
+    },
+    {
+      "name": "01 - Autenticación",
+      "item": [
+        {
+          "name": "1.1 Login ADMIN",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/auth/login",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"jperez\",\n  \"password\": \"ClaveSegura2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Usuario demo ADMIN: jperez. Copia el challengeId de la respuesta y pégalo en 1.2."
+        },
+        {
+          "name": "1.2 Verificar OTP ADMIN",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/auth/email-code/verify",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "email-code",
+                "verify"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"challengeId\": \"PEGAR_CHALLENGE_ID_ADMIN\",\n  \"code\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Código demo: 123456. Copia el accessToken de la respuesta y úsalo en los requests con PEGAR_ACCESS_TOKEN_ADMIN."
+        },
+        {
+          "name": "1.3 Perfil ADMIN (/auth/me)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/auth/me",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_ADMIN",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Requiere token ADMIN."
+        },
+        {
+          "name": "1.4 Logout ADMIN",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/auth/logout",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_ADMIN",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Cierra la sesión del token ADMIN."
+        },
+        {
+          "name": "1.5 Login CLIENTE",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/auth/login",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"mgomez\",\n  \"password\": \"ClaveSegura2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Usuario demo CLIENTE: mgomez. Copia el challengeId en 1.6."
+        },
+        {
+          "name": "1.6 Verificar OTP CLIENTE",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/auth/email-code/verify",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "email-code",
+                "verify"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"challengeId\": \"PEGAR_CHALLENGE_ID_CLIENTE\",\n  \"code\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Código demo: 123456. Copia el accessToken y úsalo en los requests con PEGAR_ACCESS_TOKEN_CLIENTE."
+        },
+        {
+          "name": "1.7 Perfil CLIENTE (/users/me)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/users/me",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "me"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_CLIENTE",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Requiere token CLIENTE. Devuelve el perfil y sus roles."
+        },
+        {
+          "name": "1.8 Login OPERADOR",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/auth/login",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"amendoza\",\n  \"password\": \"ClaveSegura2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Usuario demo OPERADOR: amendoza. Copia el challengeId en 1.9."
+        },
+        {
+          "name": "1.9 Verificar OTP OPERADOR",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/auth/email-code/verify",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "email-code",
+                "verify"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"challengeId\": \"PEGAR_CHALLENGE_ID_OPERADOR\",\n  \"code\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Código demo: 123456. Copia el accessToken y úsalo en los requests con PEGAR_ACCESS_TOKEN_OPERADOR."
+        },
+        {
+          "name": "1.10 Perfil OPERADOR (/users/me)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/users/me",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "me"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_OPERADOR",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Requiere token OPERADOR."
+        },
+        {
+          "name": "1.11 Login RECAUDADOR",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/auth/login",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"rvera\",\n  \"password\": \"ClaveSegura2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Usuario demo RECAUDADOR: rvera. Copia el challengeId en 1.12."
+        },
+        {
+          "name": "1.12 Verificar OTP RECAUDADOR",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/auth/email-code/verify",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "email-code",
+                "verify"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"challengeId\": \"PEGAR_CHALLENGE_ID_RECAUDADOR\",\n  \"code\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Código demo: 123456. Copia el accessToken y úsalo en los requests con PEGAR_ACCESS_TOKEN_RECAUDADOR."
+        },
+        {
+          "name": "1.13 Perfil RECAUDADOR (/users/me)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/users/me",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "me"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_RECAUDADOR",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Requiere token RECAUDADOR."
+        }
+      ],
+      "description": "Flujo: login → copiar challengeId → verificar OTP 123456 → copiar accessToken. El token dura 15 minutos. Si recibes 429, espera 60 segundos."
+    },
+    {
+      "name": "02 - Administración de usuarios (ADMIN)",
+      "item": [
+        {
+          "name": "2.1 Listar usuarios",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/users?page=1&limit=20",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users"
+              ],
+              "port": "3001",
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_ADMIN",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Solo ADMIN. Los demás roles deben recibir 403."
+        },
+        {
+          "name": "2.2 Ver usuario por ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/users/PEGAR_USER_ID",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "PEGAR_USER_ID"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_ADMIN",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Reemplaza PEGAR_USER_ID por un UUID de la lista de usuarios."
+        },
+        {
+          "name": "2.3 Buscar por cédula",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/users/cedula/1723456784",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "cedula",
+                "1723456784"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_ADMIN",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Ejemplo con la cédula semilla de mgomez: 1723456784."
+        },
+        {
+          "name": "2.4 Previsualizar username",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/users/username-preview",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "username-preview"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_ADMIN",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombres\": \"Usuario\",\n  \"apellidos\": \"Demo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Solo ADMIN. Devuelve el username sugerido."
+        },
+        {
+          "name": "2.5 Crear usuario",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/users",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_ADMIN",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cedula\": \"0102030407\",\n  \"nombres\": \"Usuario\",\n  \"apellidos\": \"Demo\",\n  \"fechaNacimiento\": \"1995-01-15\",\n  \"email\": \"usuario.demo@example.com\",\n  \"telefono\": \"0991234568\",\n  \"estado\": true,\n  \"roleId\": \"PEGAR_ROLE_ID_CLIENTE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Solo ADMIN. Reemplaza PEGAR_ROLE_ID_CLIENTE por el UUID del rol CLIENTE. Puedes obtenerlo con 3.1 Listar roles."
+        },
+        {
+          "name": "2.6 Actualizar usuario",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/users/PEGAR_USER_ID",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "PEGAR_USER_ID"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_ADMIN",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"telefono\": \"0991234568\",\n  \"estado\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Solo ADMIN. Actualización parcial."
+        },
+        {
+          "name": "2.7 Ver avatar",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/users/PEGAR_USER_ID/avatar",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "PEGAR_USER_ID",
+                "avatar"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_ADMIN",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Solo ADMIN."
+        },
+        {
+          "name": "2.8 Resetear contraseña",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/users/PEGAR_USER_ID/password",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "PEGAR_USER_ID",
+                "password"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_ADMIN",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Solo ADMIN. PRUEBA DESTRUCTIVA: reinicia la contraseña del usuario. No lo ejecutes sobre usuarios demo si no deseas cambiarles la clave."
+        },
+        {
+          "name": "2.9 Eliminar usuario",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/users/PEGAR_USER_ID",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "PEGAR_USER_ID"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_ADMIN",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Solo ADMIN. PRUEBA DESTRUCTIVA con eliminación lógica. No permite eliminar al último ADMIN."
+        },
+        {
+          "name": "2.10 Perfil propio (/users/me)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/users/me",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "me"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_CLIENTE",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Cualquier usuario autenticado puede consultar su propio perfil."
+        },
+        {
+          "name": "2.11 Editar perfil propio",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/users/me",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "me"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_CLIENTE",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"telefono\": \"0991000002\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Cualquier usuario autenticado puede editar su perfil."
+        },
+        {
+          "name": "2.12 Cambiar contraseña propia",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/users/me/password",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "me",
+                "password"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_CLIENTE",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"ClaveSegura2026!\",\n  \"password\": \"NuevaClaveSegura2026!\",\n  \"confirmPassword\": \"NuevaClaveSegura2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "PRUEBA DESTRUCTIVA: cambia la contraseña del usuario del token. No lo ejecutes si vas a seguir usando la contraseña demo."
+        },
+        {
+          "name": "2.13 Registro público CLIENTE",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/users/register",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "register"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cedula\": \"0102030406\",\n  \"nombres\": \"Cliente\",\n  \"apellidos\": \"Nuevo\",\n  \"fechaNacimiento\": \"1999-03-10\",\n  \"email\": \"cliente.nuevo@example.com\",\n  \"telefono\": \"0991234567\",\n  \"password\": \"ClaveSegura2026!\",\n  \"confirmPassword\": \"ClaveSegura2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Público. Crea un CLIENTE automáticamente. Si repites la cédula o el email, responde 409."
+        }
+      ]
+    },
+    {
+      "name": "03 - Roles y menús (ADMIN)",
+      "item": [
+        {
+          "name": "3.1 Listar roles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/roles?page=1&limit=20",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "roles"
+              ],
+              "port": "3001",
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_ADMIN",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Solo ADMIN. De aquí puedes copiar el roleId de CLIENTE u OPERADOR."
+        },
+        {
+          "name": "3.2 Resumen de roles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/roles/summary",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "roles",
+                "summary"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_ADMIN",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Solo ADMIN. Devuelve roles con cantidad de usuarios activos."
+        },
+        {
+          "name": "3.3 Ver rol por ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/roles/PEGAR_ROLE_ID",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "roles",
+                "PEGAR_ROLE_ID"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_ADMIN",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Solo ADMIN."
+        },
+        {
+          "name": "3.4 Crear rol",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/roles",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "roles"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_ADMIN",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rol\": \"AUDITOR\",\n  \"estado\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Solo ADMIN. El rol se normaliza a mayúsculas."
+        },
+        {
+          "name": "3.5 Actualizar rol",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/roles/PEGAR_ROLE_ID",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "roles",
+                "PEGAR_ROLE_ID"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_ADMIN",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Solo ADMIN."
+        },
+        {
+          "name": "3.6 Eliminar rol",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/roles/PEGAR_ROLE_ID",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "roles",
+                "PEGAR_ROLE_ID"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_ADMIN",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Solo ADMIN. PRUEBA DESTRUCTIVA."
+        },
+        {
+          "name": "3.7 Listar módulos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/modulos?page=1&limit=20",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "modulos"
+              ],
+              "port": "3001",
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_ADMIN",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Solo ADMIN."
+        },
+        {
+          "name": "3.8 Listar menús de un módulo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/modulos/PEGAR_MODULO_ID/menus",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "modulos",
+                "PEGAR_MODULO_ID",
+                "menus"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_ADMIN",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Solo ADMIN. Reemplaza PEGAR_MODULO_ID."
+        },
+        {
+          "name": "3.9 Mis menús",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/menus/mis-roles",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menus",
+                "mis-roles"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_CLIENTE",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Cualquier usuario autenticado. Devuelve los menús de sus roles."
+        },
+        {
+          "name": "3.10 Menú de un rol",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/roles/PEGAR_ROLE_ID/menu",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "roles",
+                "PEGAR_ROLE_ID",
+                "menu"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_ADMIN",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Solo ADMIN."
+        }
+      ]
+    },
+    {
+      "name": "04 - Asignación de roles y módulos (ADMIN)",
+      "item": [
+        {
+          "name": "4.1 Asignar rol",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/user-roles",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "user-roles"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_ADMIN",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"PEGAR_USER_ID\",\n  \"roleId\": \"PEGAR_ROLE_ID\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Solo ADMIN. Reemplaza los UUID. Se permite CLIENTE + OPERADOR; ADMIN sigue siendo exclusivo."
+        },
+        {
+          "name": "4.2 Ver roles de un usuario",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/user-roles/user/PEGAR_USER_ID",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "user-roles",
+                "user",
+                "PEGAR_USER_ID"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_ADMIN",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Solo ADMIN."
+        },
+        {
+          "name": "4.3 Actualizar asignación",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/user-roles/PEGAR_USER_ID/PEGAR_ROLE_ID",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "user-roles",
+                "PEGAR_USER_ID",
+                "PEGAR_ROLE_ID"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_ADMIN",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roleId\": \"PEGAR_ROLE_ID\",\n  \"estado\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Solo ADMIN. Activa o desactiva la asignación."
+        },
+        {
+          "name": "4.4 Retirar rol",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/user-roles/PEGAR_USER_ID/PEGAR_ROLE_ID",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "user-roles",
+                "PEGAR_USER_ID",
+                "PEGAR_ROLE_ID"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_ADMIN",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Solo ADMIN. PRUEBA DESTRUCTIVA."
+        },
+        {
+          "name": "4.5 Asignar módulo a rol",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/roles/PEGAR_ROLE_ID/modulos",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "roles",
+                "PEGAR_ROLE_ID",
+                "modulos"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_ADMIN",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"moduloId\": \"PEGAR_MODULO_ID\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Solo ADMIN."
+        },
+        {
+          "name": "4.6 Ver módulos de un rol",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/roles/PEGAR_ROLE_ID/modulos",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "roles",
+                "PEGAR_ROLE_ID",
+                "modulos"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_ADMIN",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Solo ADMIN."
+        },
+        {
+          "name": "4.7 Retirar módulo de un rol",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/roles/PEGAR_ROLE_ID/modulos/PEGAR_MODULO_ID",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "roles",
+                "PEGAR_ROLE_ID",
+                "modulos",
+                "PEGAR_MODULO_ID"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_ADMIN",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Solo ADMIN. PRUEBA DESTRUCTIVA."
+        }
+      ]
+    },
+    {
+      "name": "05 - Pruebas RBAC",
+      "item": [
+        {
+          "name": "5.1 CLIENTE intenta listar usuarios (403)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/users?page=1&limit=20",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users"
+              ],
+              "port": "3001",
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_CLIENTE",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Resultado esperado: 403. CLIENTE no administra usuarios."
+        },
+        {
+          "name": "5.2 OPERADOR intenta listar usuarios (403)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/users?page=1&limit=20",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users"
+              ],
+              "port": "3001",
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_OPERADOR",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Resultado esperado: 403. OPERADOR solo administra Products."
+        },
+        {
+          "name": "5.3 RECAUDADOR intenta crear rol (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/roles",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "roles"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_RECAUDADOR",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rol\": \"NO_PERMITIDO\",\n  \"estado\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "description": "Resultado esperado: 403. RECAUDADOR solo administra Orders."
+        },
+        {
+          "name": "5.4 CLIENTE intenta eliminar usuario (403)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/users/PEGAR_USER_ID",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "PEGAR_USER_ID"
+              ],
+              "port": "3001"
+            },
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "PEGAR_ACCESS_TOKEN_CLIENTE",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "description": "Resultado esperado: 403."
+        },
+        {
+          "name": "5.5 Sin token intenta listar usuarios (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/v1/users?page=1&limit=20",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users"
+              ],
+              "port": "3001",
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "response": []
+          },
+          "response": [],
+          "description": "Resultado esperado: 401."
+        }
+      ]
+    }
+  ]
+}

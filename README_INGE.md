@@ -181,6 +181,16 @@ En Postman:
 Authorization → Bearer Token → pegar accessToken
 ```
 
+También puedes importar las colecciones incluidas en `postman/`:
+
+```text
+postman/SecureShop Users.postman_collection.json
+postman/SecureShop Productos.postman_collection.json
+postman/SecureShop Order.postman_collection.json
+```
+
+Usan URLs completas y no requieren environments. Después del login debes copiar el `challengeId` al request de verificación y el `accessToken` a los requests con `PEGAR_ACCESS_TOKEN_*`. La guía está en `postman/README.md`.
+
 ---
 
 ## 6. Flujo rápido de demostración
@@ -364,6 +374,12 @@ La lista completa de endpoints está en:
 
 ```text
 docs/API_ENDPOINTS.md
+```
+
+Las colecciones Postman listas para importar están en:
+
+```text
+postman/
 ```
 
 ## 8.1. Menú interactivo de base de datos
