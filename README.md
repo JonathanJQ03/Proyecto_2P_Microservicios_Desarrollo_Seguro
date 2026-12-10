@@ -4,6 +4,28 @@ SecureShop es una plataforma de comercio electrónico construida con una **arqui
 
 El objetivo del proyecto es demostrar buenas prácticas de seguridad, autenticación centralizada, separación de responsabilidades y despliegue automatizado sobre contenedores.
 
+## Equipo
+
+- **Jonathan Jaguaco** — Desarrollo del backend, autenticación MFA, RBAC, microservicios de usuarios, productos y órdenes, auditoría, stock, Docker Compose y documentación técnica.
+- **Erick Obando** — Integrante del equipo.
+
+## Resumen de implementación
+
+- Autenticación con JWT, Argon2 y MFA por correo.
+- Bloqueo de cuenta tras 3 intentos OTP fallidos.
+- Roles `ADMIN`, `CLIENTE`, `OPERADOR` y `RECAUDADOR`.
+- Separación de responsabilidades entre microservicios.
+- Gestión de usuarios, roles, módulos y menús.
+- Catálogo de productos, categorías y control de stock.
+- Reservas de stock con TTL y liberación automática.
+- Carrito acumulativo y checkout.
+- Facturas con estados `EN ESPERA`, `ACEPTADA`, `RECHAZADA` y `COMPLETADA`.
+- Aceptación y rechazo de órdenes por el recaudador.
+- Auditoría de usuarios, roles, stock y órdenes.
+- Protección del último `ADMIN` y bloqueo de autoaprobación.
+- Docker Compose de demostración con usuarios seed para todos los roles.
+- Documentación de APIs y menú interactivo de consultas a base de datos.
+
 ---
 
 ## Tabla de contenido
