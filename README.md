@@ -28,8 +28,131 @@ El objetivo del proyecto es demostrar buenas prácticas de seguridad, autenticac
 
 ---
 
+## Levantar todo para evaluación
+
+### Opción recomendada: demo sin configuración externa
+
+Desde la raíz del repositorio:
+
+```bash
+docker compose -f compose.engineer.yaml up --build -d
+```
+
+Verificar:
+
+```bash
+docker compose -f compose.engineer.yaml ps
+```
+
+El servicio `users-seed` termina con `Exited (0)`. Eso es normal: solo ejecuta el seed una vez.
+
+Ver logs del seed:
+
+```bash
+docker compose -f compose.engineer.yaml logs users-seed
+```
+
+### URLs
+
+| Aplicación | URL |
+|---|---|
+| Frontend | http://localhost:3000 |
+| Users API | http://localhost:3001/api/v1 |
+| Products API | http://localhost:8000/api/v1 |
+| Orders API | http://localhost:8080/api/v1 |
+| Swagger Products | http://localhost:8000/docs |
+| Health Users | http://localhost:3001/api/v1/health |
+| Health Products | http://localhost:8000/health |
+| Health Orders | http://localhost:8080/health |
+
+### Usuarios demo
+
+Contraseña común:
+
+```text
+ClaveSegura2026!
+```
+
+Código MFA demo:
+
+```text
+123456
+```
+
+| Usuario | Rol | Correo |
+|---|---|---|
+| `jperez` | `ADMIN` | `jperez@example.com` |
+| `mgomez` | `CLIENTE` | `mgomez@example.com` |
+| `lcastro` | `CLIENTE` | `lcastro@example.com` |
+| `amendoza` | `OPERADOR` | `amendoza@example.com` |
+| `rvera` | `RECAUDADOR` | `rvera@example.com` |
+| `cvega` | `CLIENTE + OPERADOR` | `cvega@example.com` |
+
+### Detener
+
+```bash
+docker compose -f compose.engineer.yaml down
+```
+
+Borrar también los datos:
+
+```bash
+docker compose -f compose.engineer.yaml down -v
+```
+
+### Si un puerto está ocupado
+
+```bash
+DEMO_FRONTEND_PORT=3100 \
+DEMO_USERS_PORT=3101 \
+DEMO_PRODUCT_PORT=8100 \
+DEMO_ORDER_PORT=8180 \
+docker compose -f compose.engineer.yaml up --build -d
+```
+
+### Compose estándar
+
+También está incluido el compose completo de desarrollo:
+
+```text
+compose.yaml
+```
+
+Para usarlo:
+
+```bash
+cp .env.example .env
+# Editar .env y cambiar contraseñas y JWT_SECRET
+docker compose up --build -d
+docker compose ps
+```
+
+### Dockerfiles incluidos
+
+| Componente | Dockerfile |
+|---|---|
+| Usuarios | `ms-users-nestjs/Dockerfile` |
+| Productos | `product-service/Dockerfile` |
+| Órdenes | `order/Dockerfile` |
+| Frontend | `sakai-react/Dockerfile` |
+
+Las bases de datos se levantan con imágenes oficiales desde los compose:
+
+```text
+users-db    → PostgreSQL
+product-db  → PostgreSQL
+order-db    → MySQL
+```
+
+La guía detallada está en [`README_INGE.md`](README_INGE.md).
+
+---
+
 ## Tabla de contenido
 
+- [Equipo](#equipo)
+- [Resumen de implementación](#resumen-de-implementación)
+- [Levantar todo para evaluación](#levantar-todo-para-evaluación)
 - [Arquitectura](#arquitectura)
 - [Tecnologías](#tecnologías)
 - [Funcionalidades](#funcionalidades)
