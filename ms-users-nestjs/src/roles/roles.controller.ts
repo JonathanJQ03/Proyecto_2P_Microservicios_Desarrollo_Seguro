@@ -76,6 +76,12 @@ export class RolesController {
     return this.rolesService.findAll(pagination);
   }
 
+  @Get('summary')
+  @Roles('ADMIN')
+  summary() {
+    return this.rolesService.summary();
+  }
+
   @Get(':id')
   @Roles('ADMIN')
   findOne(

@@ -81,6 +81,33 @@ export class RolesService {
     return role;
   }
 
+  async summary() {
+    const data = await this.rolesRepository.query(`
+      SELECT
+        r.id,
+        r.rol,
+        r.estado,
+        r.imagen_url AS "imagenUrl",
+        r.fecha_creacion AS "fechaCreacion",
+        COUNT(DISTINCT u.id) FILTER (
+          WHERE ur.estado = TRUE
+            AND u.estado = TRUE
+            AND u.fecha_eliminacion IS NULL
+        )::int AS "userCount"
+      FROM roles r
+      LEFT JOIN user_roles ur ON ur.role_id = r.id
+      LEFT JOIN users u ON u.id = ur.user_id
+      WHERE r.fecha_eliminacion IS NULL
+      GROUP BY r.id, r.rol, r.estado, r.imagen_url, r.fecha_creacion
+      ORDER BY r.rol ASC
+    `);
+
+    return {
+      data,
+      total: data.length,
+    };
+  }
+
   async exists(id: string): Promise<boolean> {
     return this.rolesRepository.exists({
       where: {

@@ -209,6 +209,7 @@ Solo `ADMIN`.
 |---|---|---|
 | `POST` | `http://localhost:3001/api/v1/roles` | Crear rol |
 | `GET` | `http://localhost:3001/api/v1/roles` | Listar roles |
+| `GET` | `http://localhost:3001/api/v1/roles/summary` | Resumen de roles con cantidad de usuarios |
 | `GET` | `http://localhost:3001/api/v1/roles/{id}` | Ver rol |
 | `PATCH` | `http://localhost:3001/api/v1/roles/{id}` | Actualizar rol |
 | `DELETE` | `http://localhost:3001/api/v1/roles/{id}` | Eliminar rol |
