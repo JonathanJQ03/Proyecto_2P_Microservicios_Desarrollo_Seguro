@@ -209,6 +209,14 @@ Las colecciones usan Orders en `8080` (compose del ingeniero). En desarrollo, si
 
 La guía detallada está en [`postman/README.md`](postman/README.md).
 
+### Guía de demostración de Órdenes
+
+La guía paso a paso para levantar el entorno, ejecutar los seeds, autenticarse, probar los endpoints de Órdenes, revisar facturas y consultar auditoría está en:
+
+- [`docs/GUIA_DEMO_ORDERS.md`](docs/GUIA_DEMO_ORDERS.md)
+
+Incluye ejemplos de solicitudes, respuestas esperadas y credenciales exclusivamente de demostración.
+
 ### Dockerfiles incluidos
 
 | Componente | Dockerfile |
@@ -237,6 +245,7 @@ La guía detallada está en [`README_INGE.md`](README_INGE.md).
 - [Levantar todo para evaluación](#levantar-todo-para-evaluación)
 - [Seed de datos de ejemplo](#seed-de-datos-de-ejemplo)
 - [Colecciones Postman](#colecciones-postman)
+- [Guía de demostración de Órdenes](#guía-de-demostración-de-órdenes)
 - [Arquitectura](#arquitectura)
 - [Tecnologías](#tecnologías)
 - [Funcionalidades](#funcionalidades)
@@ -652,6 +661,7 @@ secure-shop/
 │   ├── SecureShop Productos.postman_collection.json
 │   └── SecureShop Order.postman_collection.json
 ├── docs/API_ENDPOINTS.md        # Documentación de APIs
+├── docs/GUIA_DEMO_ORDERS.md     # Guía paso a paso de Órdenes
 ├── GUIA-CI-CD-RENDER.md         # Guía de CI/CD y Render
 ├── GUIA-DOCKER-COMPOSE.md       # Guía detallada de Docker
 ├── ms-users-nestjs/             # Microservicio de usuarios (NestJS)
@@ -666,6 +676,7 @@ secure-shop/
 
 - [`README_INGE.md`](README_INGE.md) — despliegue de demostración para el ingeniero.
 - [`docs/API_ENDPOINTS.md`](docs/API_ENDPOINTS.md) — referencia completa de endpoints.
+- [`docs/GUIA_DEMO_ORDERS.md`](docs/GUIA_DEMO_ORDERS.md) — levantamiento, seeds, pruebas y endpoints de Órdenes.
 - [`postman/README.md`](postman/README.md) — importación y uso de las colecciones Postman.
 - [`GUIA-DOCKER-COMPOSE.md`](GUIA-DOCKER-COMPOSE.md) — construcción de imágenes, Dockerfiles y funcionamiento de Compose.
 - [`GUIA-CI-CD-RENDER.md`](GUIA-CI-CD-RENDER.md) — flujo de integración y despliegue continuo.

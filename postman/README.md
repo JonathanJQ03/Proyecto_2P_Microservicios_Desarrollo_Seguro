@@ -153,6 +153,12 @@ DemoInternalServiceToken2026
 
 Esos endpoints los usa Orders, no el frontend. En el compose estándar el token cambia según `INTERNAL_SERVICE_TOKEN`.
 
+## Guía completa de Órdenes
+
+Para el paso a paso de levantamiento, seeds, autenticación, pruebas y respuestas esperadas de Órdenes:
+
+[`docs/GUIA_DEMO_ORDERS.md`](../docs/GUIA_DEMO_ORDERS.md)
+
 ## Sembrar datos antes de probar
 
 Desde una base vacía:

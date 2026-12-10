@@ -478,6 +478,8 @@ Content-Type: application/json
 
 # 10. Orders
 
+> Guía paso a paso de demostración, seeds, autenticación, pruebas y respuestas esperadas: [`GUIA_DEMO_ORDERS.md`](GUIA_DEMO_ORDERS.md).
+
 ## Cliente
 
 | Método | URL | Uso |

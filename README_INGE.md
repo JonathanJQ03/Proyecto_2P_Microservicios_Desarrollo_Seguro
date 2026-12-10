@@ -195,6 +195,8 @@ Usan URLs completas y no requieren environments. Después del login debes copiar
 
 ## 6. Flujo rápido de demostración
 
+> Para el detalle completo de Órdenes, con solicitudes, respuestas esperadas y pruebas, consulta [`docs/GUIA_DEMO_ORDERS.md`](docs/GUIA_DEMO_ORDERS.md).
+
 ### 6.1. Cliente
 
 Login con `mgomez`.
@@ -380,6 +382,12 @@ Las colecciones Postman listas para importar están en:
 
 ```text
 postman/
+```
+
+La guía completa de levantamiento, seeds, pruebas y endpoints de Órdenes está en:
+
+```text
+docs/GUIA_DEMO_ORDERS.md
 ```
 
 ## 8.1. Menú interactivo de base de datos
