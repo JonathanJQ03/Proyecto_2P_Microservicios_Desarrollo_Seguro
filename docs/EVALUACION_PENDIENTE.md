@@ -32,8 +32,20 @@ factura.
    MySQL y la separación entre migración/esquema y operación.
 5. Debe comprobarse la propagación obligatoria de `X-Request-Id`, auditoría y
    ausencia de secretos en logs para todo el flujo.
-6. Debe documentarse una ejecución reproducible desde bases vacías, con seeds
-   coherentes de usuarios, productos y órdenes, y los aportes del equipo.
+6. La reproducibilidad mejoró con `scripts/seed-all.sh`,
+   `scripts/seed-orders.sh` y `docs/GUIA_DEMO_ORDERS.md`, que ya documentan
+   el orden de carga de usuarios, productos y órdenes. Aún debe validarse una
+   ejecución completa desde bases vacías en CI y completar la identificación
+   de integrantes y aportes exigida por la evaluación.
+
+## Resumen actualizado
+
+La documentación de seeds y demostración ya está incorporada al repositorio.
+Los pendientes técnicos siguen siendo rollback atómico, matriz STRIDE con
+evidencia por amenaza, pruebas automatizadas de integridad y rollback,
+privilegios mínimos de BD, correlación/auditoría completa y ejecución limpia
+desde bases vacías. En esta actualización no se modificó el código de los
+microservicios.
 
 Este archivo es una actualización de estado; no afirma que los pendientes
 estén corregidos.
