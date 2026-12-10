@@ -3,7 +3,20 @@ WORKDIR /app
 
 COPY pom.xml ./
 COPY src ./src
-RUN mvn -B -DskipTests package
+
+# Maven Central puede devolver 429 cuando hay varios builds en paralelo.
+# Se reintenta con espera progresiva.
+RUN set -eux; \
+    for attempt in 1 2 3 4 5; do \
+      mvn -B -DskipTests \
+        -Dmaven.wagon.http.retryHandler.count=5 \
+        -Dmaven.wagon.http.retryHandler.requestSentEnabled=true \
+        -Dmaven.wagon.httpconnectionManager.ttlSeconds=120 \
+        package && exit 0; \
+      echo "Maven falló en el intento ${attempt}. Reintentando..."; \
+      sleep $((attempt * 15)); \
+    done; \
+    exit 1
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
