@@ -38,3 +38,12 @@ class ProductRead(ProductBase):
     fecha_eliminacion: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class ProductSummary(BaseModel):
+    sku: str
+    nombre: str
+    precio_venta: Decimal
+    stock: int
+
+    model_config = ConfigDict(from_attributes=True)

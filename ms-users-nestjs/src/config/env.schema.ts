@@ -56,13 +56,50 @@ export const envSchema = z.object({
   AUTH_FRONTEND_URL: z.url().default('http://localhost:3000'),
   GMAIL_SENDER_EMAIL: z.preprocess(value => value === '' ? undefined : value, z.email().optional()),
   GMAIL_REFRESH_TOKEN: optionalSecret,
+
+  /*
+   * Transporte de correo:
+   * - gmail: API de Gmail con OAuth (requiere GOOGLE_* y GMAIL_*)
+   * - smtp: cualquier servidor SMTP, por ejemplo Gmail con contraseña de aplicación
+   */
+  MAIL_TRANSPORT: z.enum(['gmail', 'smtp']).default('gmail'),
+  SMTP_HOST: optionalSecret,
+  SMTP_PORT: z.preprocess(
+    value => value === '' ? undefined : value,
+    z.coerce.number().int().min(1).max(65535).default(465),
+  ),
+  SMTP_SECURE: z.preprocess(
+    value => value === '' ? undefined : value,
+    z.enum(['true', 'false']).default('true'),
+  ),
+  SMTP_USER: optionalSecret,
+  SMTP_PASS: optionalSecret,
+  MAIL_FROM: z.preprocess(value => value === '' ? undefined : value, z.email().optional()),
+
   DEMO_ACCESS_CODE: z.preprocess(value => value === '' ? undefined : value, z.string().regex(/^[0-9]{6}$/).optional()),
   EMAIL_MFA_ENABLED: z.enum(['true', 'false']).default('false'),
 }).superRefine((configuration, context) => {
-  const needs = configuration.EMAIL_MFA_ENABLED === 'true'
-    ? (['GMAIL_SENDER_EMAIL', 'GMAIL_REFRESH_TOKEN', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'] as const)
-    : [];
-  for (const key of needs) {
-    if (!configuration[key]) context.addIssue({ code: 'custom', path: [key], message: 'Requerido para enviar códigos por Gmail' });
+  if (configuration.EMAIL_MFA_ENABLED !== 'true') return;
+
+  if (configuration.MAIL_TRANSPORT === 'smtp') {
+    for (const key of ['SMTP_HOST', 'MAIL_FROM'] as const) {
+      if (!configuration[key]) {
+        context.addIssue({ code: 'custom', path: [key], message: 'Requerido para enviar códigos por SMTP' });
+      }
+    }
+    if (Boolean(configuration.SMTP_USER) !== Boolean(configuration.SMTP_PASS)) {
+      context.addIssue({
+        code: 'custom',
+        path: [!configuration.SMTP_USER ? 'SMTP_USER' : 'SMTP_PASS'],
+        message: 'SMTP_USER y SMTP_PASS deben configurarse juntos',
+      });
+    }
+    return;
+  }
+
+  for (const key of ['GMAIL_SENDER_EMAIL', 'GMAIL_REFRESH_TOKEN', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'] as const) {
+    if (!configuration[key]) {
+      context.addIssue({ code: 'custom', path: [key], message: 'Requerido para enviar códigos por Gmail' });
+    }
   }
 });

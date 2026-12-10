@@ -34,7 +34,7 @@ from app.security.dependencies import (
 )
 
 from app.security.roles import (
-    ADMIN_ONLY,
+    OPERATOR_ONLY,
     CATEGORY_WRITE_ROLES,
     READ_ROLES,
 )
@@ -194,7 +194,7 @@ def get_category_endpoint(
 def update_category_endpoint(
     category_id: UUID,
     payload: CategoryUpdate,
-    current_user: AuthenticatedUser = Depends(require_roles(*ADMIN_ONLY)),
+    current_user: AuthenticatedUser = Depends(require_roles(*OPERATOR_ONLY)),
     db: Session = Depends(get_db),
 ):
 
@@ -254,7 +254,7 @@ def update_category_endpoint(
 )
 def delete_category_endpoint(
     category_id: UUID,
-    current_user: AuthenticatedUser = Depends(require_roles(*ADMIN_ONLY)),
+    current_user: AuthenticatedUser = Depends(require_roles(*OPERATOR_ONLY)),
     db: Session = Depends(get_db),
 ):
 

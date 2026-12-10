@@ -19,8 +19,8 @@ import java.util.UUID;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@Data
 public class OrderItem {
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     @JdbcTypeCode(SqlTypes.CHAR)
@@ -34,9 +34,13 @@ public class OrderItem {
     )
     private Order order;
 
-    @JdbcTypeCode(SqlTypes.CHAR)
-    @Column(name = "product_id", nullable = false, columnDefinition = "char(36)")
-    private UUID productId;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(
+            name = "product_id",
+            nullable = false,
+            foreignKey = @ForeignKey(name = "fk_order_item_known_product")
+    )
+    private KnownProduct product;
 
     @Column(name = "product_name", length = 150, nullable = false)
     private String productName;
@@ -52,4 +56,15 @@ public class OrderItem {
 
     @Column(name = "subtotal", nullable = false, precision = 14, scale = 2)
     private BigDecimal subtotal;
+
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(name = "reservation_id", columnDefinition = "char(36)")
+    private UUID reservationId;
+
+    @Column(name = "remaining_stock")
+    private Integer remainingStock;
+
+    public UUID getProductId() {
+        return product == null ? null : product.getProductId();
+    }
 }

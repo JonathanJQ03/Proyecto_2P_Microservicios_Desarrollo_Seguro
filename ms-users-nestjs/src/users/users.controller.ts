@@ -10,8 +10,10 @@ import {
   Patch,
   Post,
   Query,
+  Req,
 } from '@nestjs/common';
 
+import type { Request } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { Public } from '../auth/decorators/public/public.decorator.js';
 import { RegisterUserDto } from './dto/register-user.dto.js';
@@ -26,6 +28,8 @@ import { UsersService } from './users.service.js';
 import { CedulaPipe } from '../common/pipes/cedula/cedula.pipe.js';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto/pagination-query.dto.js';
 import { Roles } from '../auth/decorators/roles/roles.decorator.js';
+import { auditContext } from '../audit/audit-context.js';
+import { AUDIT_SUCCESS_MESSAGE } from '../audit/audit.constants.js';
 
 @Controller('users')
 export class UsersController {
@@ -46,11 +50,21 @@ export class UsersController {
       ttl: 60_000,
     },
   })
-  create(
+  async create(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Req() request: Request,
     @Body()
     dto: CreateUserDto,
   ) {
-    return this.usersService.create(dto);
+    const user = await this.usersService.create(
+      dto,
+      auditContext(actor, request),
+    );
+
+    return {
+      message: AUDIT_SUCCESS_MESSAGE,
+      data: user,
+    };
   }
 
   @Post('username-preview')
@@ -61,7 +75,7 @@ export class UsersController {
   }
 
   @Get()
-  @Roles('ADMIN', 'OPERADOR')
+  @Roles('ADMIN')
   findAll(
     @Query()
     pagination: PaginationQueryDto,
@@ -70,7 +84,7 @@ export class UsersController {
   }
 
   @Get('cedula/:cedula')
-  @Roles('ADMIN', 'OPERADOR')
+  @Roles('ADMIN')
   findByCedula(
     @Param('cedula', CedulaPipe)
     cedula: string,
@@ -96,7 +110,7 @@ export class UsersController {
   }
 
   @Get(':id')
-  @Roles('ADMIN', 'OPERADOR')
+  @Roles('ADMIN')
   findOne(
     @Param(
       'id',
@@ -110,14 +124,16 @@ export class UsersController {
   }
 
   @Get(':id/avatar')
-  @Roles('ADMIN', 'OPERADOR')
+  @Roles('ADMIN')
   avatar(@Param('id', new ParseUUIDPipe({ version: '4' })) id: string) {
     return this.usersService.getAvatar(id);
   }
 
   @Patch(':id')
   @Roles('ADMIN')
-  update(
+  async update(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Req() request: Request,
     @Param(
       'id',
       new ParseUUIDPipe({
@@ -129,23 +145,41 @@ export class UsersController {
     @Body()
     dto: UpdateUserDto,
   ) {
-    return this.usersService.update(id, dto);
+    const user = await this.usersService.update(
+      id,
+      dto,
+      auditContext(actor, request),
+    );
+
+    return {
+      message: AUDIT_SUCCESS_MESSAGE,
+      data: user,
+    };
   }
 
   @Patch(':id/password')
   @Roles('ADMIN')
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
-  @HttpCode(HttpStatus.NO_CONTENT)
-  resetPassword(
+  @HttpCode(HttpStatus.OK)
+  async resetPassword(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Req() request: Request,
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
   ) {
-    return this.usersService.resetPassword(id);
+    await this.usersService.resetPassword(
+      id,
+      auditContext(actor, request),
+    );
+
+    return { message: AUDIT_SUCCESS_MESSAGE };
   }
 
   @Delete(':id')
   @Roles('ADMIN')
-  @HttpCode(HttpStatus.NO_CONTENT)
+  @HttpCode(HttpStatus.OK)
   async remove(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Req() request: Request,
     @Param(
       'id',
       new ParseUUIDPipe({
@@ -153,7 +187,12 @@ export class UsersController {
       }),
     )
     id: string,
-  ): Promise<void> {
-    await this.usersService.remove(id);
+  ) {
+    await this.usersService.remove(
+      id,
+      auditContext(actor, request),
+    );
+
+    return { message: AUDIT_SUCCESS_MESSAGE };
   }
 }

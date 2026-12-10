@@ -2,7 +2,6 @@ package ec.edu.espe.order.dto;
 
 import lombok.Builder;
 import lombok.Getter;
-import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -17,4 +16,5 @@ public class OrderItemResponse {
     private final BigDecimal unitPrice;
     private final Integer quantity;
     private final BigDecimal subtotal;
+    private final Integer remainingStock;
 }

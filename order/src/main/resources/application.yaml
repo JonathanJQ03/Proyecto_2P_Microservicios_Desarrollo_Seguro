@@ -1,3 +1,18 @@
 spring:
   application:
     name: order
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/order_db?allowPublicKeyRetrieval=true}
+    username: ${SPRING_DATASOURCE_USERNAME:order_app}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:update}
+    open-in-view: false
+
+services:
+  users:
+    url: ${USERS_SERVICE_URL:http://localhost:3001}
+  products:
+    url: ${PRODUCT_SERVICE_URL:http://localhost:8000}
+  internal-token: ${INTERNAL_SERVICE_TOKEN:}

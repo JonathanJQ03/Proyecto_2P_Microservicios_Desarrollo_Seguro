@@ -1,0 +1,454 @@
+# SecureShop
+
+SecureShop es una plataforma de comercio electrónico construida con una **arquitectura de microservicios poliglota**. Cada dominio del negocio (usuarios, catálogo y pedidos) se implementa como un servicio independiente, con su propio lenguaje, framework y base de datos, y todos se integran a través de una interfaz web única.
+
+El objetivo del proyecto es demostrar buenas prácticas de seguridad, autenticación centralizada, separación de responsabilidades y despliegue automatizado sobre contenedores.
+
+---
+
+## Tabla de contenido
+
+- [Arquitectura](#arquitectura)
+- [Tecnologías](#tecnologías)
+- [Funcionalidades](#funcionalidades)
+- [Requisitos](#requisitos)
+- [Inicio rápido con Docker Compose](#inicio-rápido-con-docker-compose)
+- [Variables de entorno](#variables-de-entorno)
+- [Servicios y puertos](#servicios-y-puertos)
+- [API principal](#api-principal)
+- [Roles y permisos](#roles-y-permisos)
+- [Datos de prueba](#datos-de-prueba)
+- [Desarrollo local por servicio](#desarrollo-local-por-servicio)
+- [CI/CD](#cicd)
+- [Despliegue en Render](#despliegue-en-render)
+- [Estructura del repositorio](#estructura-del-repositorio)
+- [Documentación adicional](#documentación-adicional)
+
+---
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    U[Usuario / Navegador] --> FE[Frontend<br/>Next.js :3000]
+
+    FE -->|REST + JWT| US[Servicio de Usuarios<br/>NestJS :3001]
+    FE -->|REST + JWT| PR[Servicio de Productos<br/>FastAPI :8000]
+    FE -->|REST| OR[Servicio de Pedidos<br/>Spring Boot :8080]
+
+    PR -->|Valida token<br/>/auth/me| US
+
+    US --> UDB[(PostgreSQL 18<br/>users_db)]
+    PR --> PDB[(PostgreSQL 16<br/>product_db)]
+    OR --> ODB[(MySQL 8.4<br/>order_db)]
+```
+
+| Componente | Dominio | Stack | Base de datos |
+| --- | --- | --- | --- |
+| `sakai-react` | Interfaz web (login, registro, panel administrativo) | Next.js 13, React 18, PrimeReact | — |
+| `ms-users-nestjs` | Usuarios, autenticación, roles, módulos y menús | NestJS 12, TypeORM, JWT, Argon2 | PostgreSQL 18 |
+| `product-service` | Catálogo de productos y categorías | FastAPI, SQLAlchemy, Pydantic | PostgreSQL 16 |
+| `order` | Gestión de pedidos y sus ítems | Spring Boot 4, JPA/Hibernate | MySQL 8.4 |
+
+El **servicio de usuarios es el proveedor de identidad**: emite los JWT y centraliza roles. El **servicio de productos** consume `/api/v1/auth/me` del servicio de usuarios para validar el token y aplicar autorización por rol.
+
+---
+
+## Tecnologías
+
+- **Frontend:** Next.js, React, TypeScript, PrimeReact, PrimeFlex, PrimeIcons, Sass.
+- **Usuarios:** NestJS, TypeORM, PostgreSQL, Passport JWT, Argon2, Zod, Swagger.
+- **Productos:** Python 3.12, FastAPI, SQLAlchemy, psycopg, Pydantic Settings, Uvicorn.
+- **Pedidos:** Java 21, Spring Boot, Spring Data JPA, Bean Validation, MySQL/H2, Lombok.
+- **Infraestructura:** Docker, Docker Compose, GitHub Actions, Render Blueprints.
+
+---
+
+## Funcionalidades
+
+### Autenticación y usuarios
+- Registro de usuarios con validación de cédula ecuatoriana.
+- Inicio de sesión con JWT y contraseñas hasheadas con Argon2.
+- Inicio de sesión con **Google OAuth**.
+- **MFA por correo electrónico** con códigos de verificación enviados vía Gmail.
+- Bloqueo temporal de la cuenta tras **3 códigos OTP fallidos**: 30 minutos, con respuesta HTTP `423 Locked` y `retryAfterSeconds`.
+- Gestión de perfil, cambio de contraseña, avatar y recuperación de cuenta.
+- Administración de usuarios, roles, relaciones usuario-rol, módulos y menús.
+- Control de acceso basado en roles (RBAC).
+- **Auditoría interna de acciones administrativas** en la tabla `audit_logs`, sin endpoint de lectura ni edición.
+- Protección del **último ADMIN activo**, prohibición de auto-modificación de roles y bloqueo de cambios de correo de otro ADMIN.
+
+### Catálogo
+- CRUD de productos y categorías.
+- Relaciones producto-categoría.
+- Lectura para usuarios autenticados; escritura para administradores y operadores.
+- Seed idempotente de datos de ejemplo.
+
+### Pedidos
+- Creación de pedidos con múltiples ítems.
+- Cálculo automático de subtotales y total.
+- Estados: `PENDING`, `CONFIRMED`, `COMPLETED`, `CANCELLED`.
+- Validación de productos duplicados y montos máximos.
+- Borrado lógico y bloqueo optimista.
+- Listado paginado de pedidos.
+
+---
+
+## Requisitos
+
+- [Docker](https://docs.docker.com/get-docker/) y Docker Compose v2 (recomendado para levantar todo el sistema).
+- Opcional para desarrollo individual:
+  - Node.js 24+
+  - Python 3.12+
+  - Java 21 + Maven (o el wrapper `mvnw` incluido)
+
+---
+
+## Inicio rápido con Docker Compose
+
+Desde la raíz del repositorio:
+
+```bash
+# 1. Crea tu archivo de entorno a partir del ejemplo
+cp .env.example .env
+
+# 2. Edita .env y reemplaza las contraseñas y el secreto JWT
+#    (USERS_DB_PASSWORD, PRODUCT_DB_PASSWORD, ORDER_DB_PASSWORD,
+#     ORDER_DB_ROOT_PASSWORD, JWT_SECRET)
+
+# 3. Construye y levanta todos los servicios
+docker compose up --build -d
+
+# 4. Verifica el estado
+docker compose ps
+```
+
+Una vez que los contenedores estén saludables:
+
+| Aplicación | URL |
+| --- | --- |
+| Frontend | http://localhost:3000 |
+| Login | http://localhost:3000/auth/login |
+| Servicio de usuarios | http://localhost:3001/api/v1 |
+| Health de usuarios | http://localhost:3001/api/v1/health |
+| Swagger de usuarios (solo desarrollo) | http://localhost:3001/docs |
+| Servicio de productos | http://localhost:8000/api/v1 |
+| Swagger de productos | http://localhost:8000/docs |
+| Health de productos | http://localhost:8000/health |
+| Servicio de pedidos | http://localhost:8080/api/v1/orders |
+
+> **Nota:** en el primer arranque del servicio de usuarios ejecuta el bootstrap del rol `CLIENTE` si necesitas habilitar el registro:
+>
+> ```bash
+> docker compose exec users node dist/database/bootstrap-client-role.js
+> ```
+
+Para detener el entorno:
+
+```bash
+docker compose down          # conserva los volúmenes
+docker compose down -v       # elimina también los datos
+```
+
+### Demo para evaluación sin configuración externa
+
+Si necesitas levantar el proyecto en otra máquina sin configurar Gmail, SMTP ni secretos manualmente, usa:
+
+```bash
+docker compose -f compose.engineer.yaml up --build -d
+```
+
+Este compose incluye usuarios demo para todos los roles, seed automático y documentación de prueba:
+
+- `jperez` — `ADMIN`
+- `mgomez` — `CLIENTE`
+- `amendoza` — `OPERADOR`
+- `rvera` — `RECAUDADOR`
+
+Contraseña común: `ClaveSegura2026!`
+Código MFA demo: `123456`
+
+Consulta [`README_INGE.md`](README_INGE.md) para el procedimiento completo y [`docs/API_ENDPOINTS.md`](docs/API_ENDPOINTS.md) para la lista de endpoints.
+
+---
+
+## Variables de entorno
+
+El archivo `.env` de la raíz alimenta a `compose.yaml`. Las variables mínimas son:
+
+| Variable | Descripción |
+| --- | --- |
+| `USERS_DB_PASSWORD` | Contraseña del usuario `users_app` en PostgreSQL. |
+| `PRODUCT_DB_PASSWORD` | Contraseña del usuario `product_app` en PostgreSQL. |
+| `ORDER_DB_PASSWORD` | Contraseña del usuario `order_app` en MySQL. |
+| `ORDER_DB_ROOT_PASSWORD` | Contraseña de `root` en MySQL. |
+| `JWT_SECRET` | Secreto para firmar los JWT (mínimo 32 caracteres). |
+
+Variables opcionales relevantes:
+
+| Variable | Descripción |
+| --- | --- |
+| `FRONTEND_PORT`, `USERS_PORT`, `PRODUCT_PORT`, `ORDER_PORT` | Puertos publicados en el host. |
+| `CORS_ORIGINS` | Orígenes permitidos por el servicio de usuarios. |
+| `NEXT_PUBLIC_USERS_API_URL` | URL del API de usuarios que consume el frontend. |
+| `PRODUCT_ENABLE_SEED` | Activa el seed del catálogo (`true`/`false`). |
+| `MAIL_TRANSPORT` | Transporte de correo: `gmail` (API de Gmail con OAuth) o `smtp`. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Credenciales de Google OAuth (solo `MAIL_TRANSPORT=gmail`). |
+| `GMAIL_SENDER_EMAIL`, `GMAIL_REFRESH_TOKEN` | Cuenta y token para el envío de códigos MFA (solo `MAIL_TRANSPORT=gmail`). |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE` | Servidor SMTP (solo `MAIL_TRANSPORT=smtp`). |
+| `SMTP_USER`, `SMTP_PASS` | Credenciales SMTP; opcionales para relays locales sin autenticación. |
+| `MAIL_FROM` | Remitente de los correos (solo `MAIL_TRANSPORT=smtp`). |
+| `EMAIL_MFA_ENABLED` | Activa el segundo factor por correo. |
+| `DEMO_ACCESS_CODE` | Código de seis dígitos reutilizable para cuentas del seed en desarrollo. |
+
+Cada servicio incluye además un archivo `example.env.dist` con las variables específicas para ejecutarlo por separado.
+
+### Envío real de correos por SMTP (sin Google Cloud)
+
+Para enviar códigos a correos reales con una cuenta Gmail:
+
+1. Activa la verificación en dos pasos y genera una **contraseña de aplicación** en <https://myaccount.google.com/apppasswords>. Son **16 caracteres**: úsala sin espacios y sin caracteres extra.
+2. En `.env`, cambia el transporte y completa las credenciales:
+
+   ```env
+   MAIL_TRANSPORT=smtp
+   SMTP_HOST=smtp.gmail.com
+   SMTP_PORT=465
+   SMTP_SECURE=true
+   SMTP_USER=tu-correo@gmail.com
+   SMTP_PASS=contraseña-de-aplicación
+   MAIL_FROM=tu-correo@gmail.com
+   ```
+
+3. Recrea el servicio:
+
+   ```bash
+   docker compose up -d --force-recreate users
+   ```
+
+El correo de destino es la columna `email` del usuario que inicia sesión; `MAIL_FROM` es solo el remitente. En desarrollo también puedes probar el camino SMTP con un buzón local como [Mailpit](https://mailpit.axllent.org/) (`SMTP_HOST`, puerto `1025`, `SMTP_SECURE=false`, sin usuario ni contraseña).
+
+---
+
+## Servicios y puertos
+
+| Servicio Compose | Carpeta | Puerto host | Puerto interno |
+| --- | --- | --- | --- |
+| `frontend` | `sakai-react` | `127.0.0.1:3000` | `3000` |
+| `users` | `ms-users-nestjs` | `127.0.0.1:3001` | `3001` |
+| `products` | `product-service` | `127.0.0.1:8000` | `8000` |
+| `orders` | `order` | `127.0.0.1:8080` | `8080` |
+| `users-db` | PostgreSQL 18 | Red interna | `5432` |
+| `product-db` | PostgreSQL 16 | Red interna | `5432` |
+| `order-db` | MySQL 8.4 | Red interna | `3306` |
+
+Los puertos se publican solo en `127.0.0.1`, de modo que el acceso queda restringido al equipo anfitrión.
+
+---
+
+## API principal
+
+Todas las rutas del servicio de usuarios usan el prefijo `/api/v1`.
+
+### Autenticación (`/api/v1/auth`)
+- `POST /login` — inicio de sesión.
+- `GET /me` — datos del usuario autenticado (requiere JWT).
+- `POST /logout` — cierre de sesión.
+- `GET /google` y `GET /google/callback` — flujo OAuth de Google.
+- `POST /google/complete` y `POST /google/register` — completar o registrar cuenta de Google.
+- `POST /email-code/verify` — verificación del código MFA.
+
+### Usuarios (`/api/v1/users`)
+- `POST /register` — registro público.
+- `POST /`, `GET /`, `GET /:id`, `PATCH /:id`, `DELETE /:id` — administración.
+- `GET /me`, `PATCH /me`, `PATCH /me/password` — perfil propio.
+- `POST /username-preview` — sugerencia de nombre de usuario.
+- `GET /cedula/:cedula`, `GET /:id/avatar`.
+
+### Roles y accesos
+- `/api/v1/roles` — CRUD de roles.
+- `/api/v1/user-roles` — asignación de roles a usuarios.
+- `/api/v1/modulos` y `/api/v1/roles/:roleId/modulos` — módulos y permisos.
+- `/api/v1/menus`, `/api/v1/modulos/:moduloId/menus`, `/api/v1/roles/:roleId/menu` — menús dinámicos.
+
+### Catálogo (`/api/v1`)
+- `/products` — CRUD de productos.
+- `/categories` — CRUD de categorías.
+- `/product-categories` — relaciones producto-categoría y consultas por producto o categoría.
+
+### Pedidos (`/api/v1/orders`)
+- `POST /` — crear un pedido.
+- `GET /` — listado paginado.
+
+---
+
+## Roles y permisos
+
+| Rol | Descripción |
+| --- | --- |
+| `ADMIN` | Acceso total, incluida la administración de usuarios, roles y módulos. |
+| `OPERADOR` | Gestión de productos, categorías y relaciones del catálogo. |
+| `CLIENTE` | Lectura del catálogo y operaciones propias de compra. |
+
+En `product-service` la lectura del catálogo está disponible para cualquier usuario autenticado (`ADMIN`, `OPERADOR`, `CLIENTE`, `VENDEDOR`), mientras que la escritura se limita a `ADMIN` y `OPERADOR`.
+
+---
+
+## Datos de prueba
+
+El seed del servicio de usuarios (`npm run seed`) crea los roles `ADMIN`, `CLIENTE` y `OPERADOR`, junto con cuentas de demostración:
+
+| Usuario | Contraseña | Roles |
+| --- | --- | --- |
+| `jperez` | `ClaveSegura2026!` | `ADMIN` |
+| `mgomez` | `ClaveSegura2026!` | `CLIENTE` |
+| `cvega` | `ClaveSegura2026!` | `CLIENTE`, `OPERADOR` |
+| `amendoza` | `ClaveSegura2026!` | `OPERADOR` |
+| `lcastro` | `ClaveSegura2026!` | `CLIENTE` |
+
+El seed del catálogo (`ENABLE_SEED=true`) registra categorías, productos y sus relaciones de forma idempotente.
+
+> ⚠️ Estas credenciales son solo para desarrollo. No las utilices en producción.
+
+---
+
+## Desarrollo local por servicio
+
+### Servicio de usuarios (NestJS)
+
+```bash
+cd ms-users-nestjs
+cp example.env.dist .env      # ajusta credenciales
+npm install
+docker compose up -d          # PostgreSQL local del servicio
+npm run seed
+npm run start:dev
+```
+
+- API: http://localhost:3001/api/v1
+- Swagger: http://localhost:3001/docs
+- Pruebas: `npm test` · E2E: `npm run test:e2e` · Lint: `npm run lint`
+
+### Servicio de productos (FastAPI)
+
+```bash
+cd product-service
+python -m venv .venv
+source .venv/bin/activate      # Windows: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+cp example.env.dist .env
+docker compose -f docker-compose.product-db.yml up -d
+uvicorn app.main:app --reload
+```
+
+- API: http://127.0.0.1:8000/api/v1
+- Swagger: http://127.0.0.1:8000/docs
+- Health: http://127.0.0.1:8000/health
+
+### Servicio de pedidos (Spring Boot)
+
+```bash
+cd order
+./mvnw spring-boot:run
+```
+
+Por defecto puede usar H2 para desarrollo. Para MySQL configura `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` y `SPRING_JPA_HIBERNATE_DDL_AUTO`.
+
+### Frontend (Next.js)
+
+```bash
+cd sakai-react
+npm install
+NEXT_PUBLIC_USERS_API_URL=http://localhost:3001/api/v1 npm run dev
+```
+
+- Aplicación: http://localhost:3000
+
+---
+
+## CI/CD
+
+El workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) se ejecuta en cada `push` y `pull_request` hacia `main`:
+
+1. Valida la configuración de `compose.yaml` con el archivo `.env.example`.
+2. Construye y levanta los cuatro servicios con sus bases de datos temporales.
+3. Inicializa el rol `CLIENTE`.
+4. Comprueba por HTTP el frontend, el health de usuarios, el health de productos y el listado de pedidos.
+5. Muestra logs y elimina contenedores y volúmenes al finalizar.
+
+---
+
+## Despliegue en Render
+
+El archivo [`render.yaml`](render.yaml) define un **Blueprint** con:
+
+- `secure-shop-frontend` (web, Next.js).
+- `secure-shop-users` (web, NestJS).
+- `secure-shop-products` (servicio privado, FastAPI).
+- `secure-shop-orders` (servicio privado, Spring Boot).
+- Dos bases PostgreSQL gestionadas para usuarios y productos.
+
+Pasos generales:
+
+1. En Render, crea un **New → Blueprint** y conecta el repositorio usando la rama `main`.
+2. Revisa los servicios y costos declarados antes de aplicar.
+3. Configura las variables marcadas con `sync: false` (URLs, credenciales OAuth, Gmail, MySQL de pedidos).
+4. Añade la URL de callback de Google a los orígenes autorizados del cliente OAuth.
+5. Verifica que cada despliegue quede en estado **Live** y que el frontend responda en `/auth/login`.
+
+El servicio de pedidos requiere una instancia MySQL externa accesible desde Render.
+
+Consulta [`GUIA-CI-CD-RENDER.md`](GUIA-CI-CD-RENDER.md) para el procedimiento detallado.
+
+---
+
+## Estructura del repositorio
+
+```text
+secure-shop/
+├── .github/workflows/ci.yml     # Integración continua
+├── compose.yaml                 # Orquestación de los 7 servicios
+├── compose.engineer.yaml        # Demo para evaluación con seed y usuarios por rol
+├── render.yaml                  # Blueprint de despliegue en Render
+├── .env.example                 # Variables de entorno de Compose
+├── .env.engineer.example        # Puertos opcionales para la demo
+├── README_INGE.md               # Guía de despliegue para el ingeniero
+├── docs/API_ENDPOINTS.md        # Documentación de APIs
+├── GUIA-CI-CD-RENDER.md         # Guía de CI/CD y Render
+├── GUIA-DOCKER-COMPOSE.md       # Guía detallada de Docker
+├── ms-users-nestjs/             # Microservicio de usuarios (NestJS)
+├── product-service/             # Microservicio de catálogo (FastAPI)
+├── order/                       # Microservicio de pedidos (Spring Boot)
+└── sakai-react/                 # Frontend (Next.js + PrimeReact)
+```
+
+---
+
+## Documentación adicional
+
+- [`README_INGE.md`](README_INGE.md) — despliegue de demostración para el ingeniero.
+- [`docs/API_ENDPOINTS.md`](docs/API_ENDPOINTS.md) — referencia completa de endpoints.
+- [`GUIA-DOCKER-COMPOSE.md`](GUIA-DOCKER-COMPOSE.md) — construcción de imágenes, Dockerfiles y funcionamiento de Compose.
+- [`GUIA-CI-CD-RENDER.md`](GUIA-CI-CD-RENDER.md) — flujo de integración y despliegue continuo.
+- [`product-service/README.md`](product-service/README.md) — puesta en marcha detallada del catálogo.
+- [`product-service/GuiaEndpoints.md`](product-service/GuiaEndpoints.md) — referencia de endpoints del catálogo.
+- [`product-service/TallerJWT.md`](product-service/TallerJWT.md) — integración de autenticación JWT.
+- [`ms-users-nestjs/README.md`](ms-users-nestjs/README.md) — arranque del servicio de usuarios.
+- [`sakai-react/README.md`](sakai-react/README.md) — documentación de la plantilla Sakai.
+
+---
+
+## Seguridad
+
+- Contraseñas almacenadas con **Argon2**.
+- JWT con expiración corta y validación de emisor/audiencia.
+- CORS restrictivo y cabeceras de seguridad HTTP.
+- Validación estricta de DTOs y rechazo de propiedades no declaradas.
+- Limitación de peticiones (*rate limiting*) en endpoints sensibles.
+- Swagger deshabilitado en producción.
+- Bases de datos y servicios internos no expuestos fuera de la red de Compose.
+- Secretos gestionados mediante variables de entorno.
+
+---
+
+Hecho con fines académicos y de demostración. Revisa y rota todas las credenciales antes de usar el proyecto en un entorno real.

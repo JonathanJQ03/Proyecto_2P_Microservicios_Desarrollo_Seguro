@@ -1,0 +1,12 @@
+export const AUDIT_SUCCESS_MESSAGE =
+  'Se registraron sus cambios correctamente en la tabla de auditoría.';
+
+export const AuditAction = {
+  USER_CREATED: 'USER_CREATED',
+  USER_UPDATED: 'USER_UPDATED',
+  USER_DELETED: 'USER_DELETED',
+  USER_PASSWORD_RESET: 'USER_PASSWORD_RESET',
+  USER_ROLE_ASSIGNED: 'USER_ROLE_ASSIGNED',
+  USER_ROLE_UPDATED: 'USER_ROLE_UPDATED',
+  USER_ROLE_REMOVED: 'USER_ROLE_REMOVED',
+} as const;

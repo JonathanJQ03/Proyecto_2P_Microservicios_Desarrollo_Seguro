@@ -1,11 +1,13 @@
 package ec.edu.espe.order.dto;
 
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.math.BigDecimal;
 import java.util.UUID;
 
 @Setter
@@ -13,21 +15,13 @@ import java.util.UUID;
 @NoArgsConstructor
 public class CreateOrderItemRequest {
 
-    @NotNull
     private UUID productId;
 
-    @NotBlank
     @Size(max = 50)
-    private String productSku;
+    private String sku;
 
-    @NotBlank
     @Size(max = 150)
-    private String productName;
-
-    @NotNull
-    @DecimalMin("0.01")
-    @Digits(integer = 12, fraction = 2)
-    private BigDecimal unitPrice;
+    private String nombre;
 
     @NotNull
     @Min(1)

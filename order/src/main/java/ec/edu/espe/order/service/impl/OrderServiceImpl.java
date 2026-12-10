@@ -1,25 +1,49 @@
 package ec.edu.espe.order.service.impl;
 
-import ec.edu.espe.order.dto.*;
+import ec.edu.espe.order.client.AuthenticatedUser;
+import ec.edu.espe.order.client.ProductDtos.ReserveItem;
+import ec.edu.espe.order.client.ProductDtos.ReserveResponse;
+import ec.edu.espe.order.client.ProductDtos.ReservedItem;
+import ec.edu.espe.order.client.ProductDtos.ResolveItem;
+import ec.edu.espe.order.client.ProductDtos.ResolveResponse;
+import ec.edu.espe.order.client.ProductDtos.ResolvedProduct;
+import ec.edu.espe.order.client.ProductServiceClient;
+import ec.edu.espe.order.client.UserServiceClient;
+import ec.edu.espe.order.dto.CreateOrderItemRequest;
+import ec.edu.espe.order.dto.CreateOrderRequest;
+import ec.edu.espe.order.dto.OrderAuditContext;
+import ec.edu.espe.order.dto.OrderAuditResponse;
+import ec.edu.espe.order.dto.OrderItemResponse;
+import ec.edu.espe.order.dto.OrderOperationResponse;
+import ec.edu.espe.order.dto.OrderResponse;
+import ec.edu.espe.order.dto.RejectOrderRequest;
+import ec.edu.espe.order.dto.UpdateOrderStatusRequest;
+import ec.edu.espe.order.entity.KnownProduct;
 import ec.edu.espe.order.entity.Order;
+import ec.edu.espe.order.entity.OrderAuditLog;
 import ec.edu.espe.order.entity.OrderItem;
 import ec.edu.espe.order.entity.OrderStatus;
 import ec.edu.espe.order.exception.BussinessException;
+import ec.edu.espe.order.repository.OrderAuditLogRepository;
 import ec.edu.espe.order.repository.OrderRepository;
+import ec.edu.espe.order.service.KnownProductService;
+import ec.edu.espe.order.service.KnownUserService;
 import ec.edu.espe.order.service.OrderService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.HashSet;
+import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -27,158 +51,789 @@ import java.util.UUID;
 public class OrderServiceImpl implements OrderService {
 
     private static final BigDecimal MAX_AMOUNT = new BigDecimal("999999999999.99");
+
     private final OrderRepository repository;
+    private final KnownUserService knownUserService;
+    private final KnownProductService knownProductService;
+    private final UserServiceClient userServiceClient;
+    private final ProductServiceClient productServiceClient;
+    private final OrderAuditLogRepository auditRepository;
+    private final ObjectMapper objectMapper;
+
+    @Override
+    public OrderOperationResponse create(
+            CreateOrderRequest request,
+            String authorization,
+            boolean checkout
+    ) {
+
+        AuthenticatedUser user = requireClient(authorization);
+        var knownUser = knownUserService.upsert(user);
+
+        Order cart = repository.findCart(user.userId(), OrderStatus.CART)
+                .orElse(null);
+
+        boolean created = false;
+
+        if (cart == null) {
+
+            cart = new Order();
+            cart.setUser(knownUser);
+            cart.setStatus(OrderStatus.CART);
+            cart.setTotal(BigDecimal.ZERO.setScale(2));
+
+            cart = repository.saveAndFlush(cart);
+            created = true;
+        }
+
+        if (request.getObservations() != null) {
+            cart.setObservations(request.getObservations());
+        }
+
+        List<ReserveItem> requested = resolveAndMerge(request.getItems());
+        List<ReserveItem> totals = addExistingQuantities(cart, requested);
+
+        ReserveResponse reservation;
+
+        try {
+
+            reservation = productServiceClient.reserve(
+                    cart.getId(),
+                    user.userId(),
+                    totals
+            );
+
+        } catch (RuntimeException exception) {
+
+            if (created) {
+                repository.deleteById(cart.getId());
+            }
+
+            throw exception;
+        }
+
+        boolean confirmed = false;
+
+        try {
+
+            syncReservedItems(cart, reservation);
+            recalculate(cart);
+
+            Order saved = repository.saveAndFlush(cart);
+
+            if (checkout) {
+
+                productServiceClient.confirm(cart.getId());
+                confirmed = true;
+
+                saved.setStatus(OrderStatus.PENDING);
+                saved.touch();
+
+                saved = repository.saveAndFlush(saved);
+            }
+
+            return OrderOperationResponse.builder()
+                    .message(
+                            checkout
+                                    ? "Pedido creado y stock descontado correctamente"
+                                    : "Pedido guardado en el carrito y stock apartado correctamente"
+                    )
+                    .order(toResponse(saved))
+                    .build();
+
+        } catch (RuntimeException exception) {
+
+            if (!confirmed) {
+                releaseQuietly(reservation);
+            }
+
+            if (created && !confirmed) {
+                repository.deleteById(cart.getId());
+            }
+
+            throw exception;
+        }
+    }
+
+    @Override
+    public OrderOperationResponse addCartItem(
+            CreateOrderItemRequest request,
+            String authorization
+    ) {
+
+        AuthenticatedUser user = requireClient(authorization);
+        var knownUser = knownUserService.upsert(user);
+
+        Order cart = repository.findCart(user.userId(), OrderStatus.CART)
+                .orElse(null);
+
+        boolean created = false;
+
+        if (cart == null) {
+
+            cart = new Order();
+            cart.setUser(knownUser);
+            cart.setStatus(OrderStatus.CART);
+            cart.setTotal(BigDecimal.ZERO.setScale(2));
+
+            cart = repository.saveAndFlush(cart);
+            created = true;
+        }
+
+        ResolvedProduct resolved = resolveOne(request);
+        int currentQuantity = existingQuantity(cart, resolved.productId());
+
+        ReserveResponse reservation;
+
+        try {
+
+            reservation = productServiceClient.reserve(
+                    cart.getId(),
+                    user.userId(),
+                    List.of(new ReserveItem(
+                            resolved.productId(),
+                            currentQuantity + request.getQuantity()
+                    ))
+            );
+
+        } catch (RuntimeException exception) {
+
+            if (created) {
+                repository.deleteById(cart.getId());
+            }
+
+            throw exception;
+        }
+
+        try {
+
+            syncReservedItems(cart, reservation);
+            recalculate(cart);
+
+            Order saved = repository.saveAndFlush(cart);
+
+            return OrderOperationResponse.builder()
+                    .message("Producto agregado o actualizado en el carrito correctamente")
+                    .order(toResponse(saved))
+                    .build();
+
+        } catch (RuntimeException exception) {
+
+            releaseQuietly(reservation);
+
+            if (created) {
+                repository.deleteById(cart.getId());
+            }
+
+            throw exception;
+        }
+    }
+
+    @Override
+    public OrderResponse getCart(String authorization) {
+
+        AuthenticatedUser user = requireClient(authorization);
+
+        Order cart = repository.findCart(user.userId(), OrderStatus.CART)
+                .orElseThrow(() -> new BussinessException(
+                        HttpStatus.NOT_FOUND,
+                        "El carrito está vacío"
+                ));
+
+        return toResponse(cart);
+    }
+
+    @Override
+    public OrderOperationResponse removeCartItem(UUID itemId, String authorization) {
+
+        AuthenticatedUser user = requireClient(authorization);
+
+        Order cart = repository.findCart(user.userId(), OrderStatus.CART)
+                .orElseThrow(() -> new BussinessException(
+                        HttpStatus.NOT_FOUND,
+                        "El carrito está vacío"
+                ));
+
+        OrderItem item = requireItem(cart, itemId);
+
+        if (item.getReservationId() != null) {
+            productServiceClient.release(List.of(item.getReservationId()));
+        }
+
+        cart.removeItem(item);
+        recalculate(cart);
+
+        Order saved = repository.saveAndFlush(cart);
+
+        return OrderOperationResponse.builder()
+                .message("Producto eliminado del carrito y stock liberado correctamente")
+                .order(toResponse(saved))
+                .build();
+    }
+
+    @Override
+    public OrderOperationResponse checkoutCart(String authorization) {
+
+        AuthenticatedUser user = requireClient(authorization);
+
+        Order cart = repository.findCart(user.userId(), OrderStatus.CART)
+                .orElseThrow(() -> new BussinessException(
+                        HttpStatus.NOT_FOUND,
+                        "El carrito está vacío"
+                ));
+
+        if (cart.getItems() == null || cart.getItems().isEmpty()) {
+            throw new BussinessException(
+                    HttpStatus.CONFLICT,
+                    "El carrito no tiene productos"
+            );
+        }
+
+        productServiceClient.confirm(cart.getId());
+
+        cart.setStatus(OrderStatus.PENDING);
+        cart.touch();
+
+        Order saved = repository.saveAndFlush(cart);
+
+        return OrderOperationResponse.builder()
+                .message("Compra confirmada correctamente")
+                .order(toResponse(saved))
+                .build();
+    }
+
+    @Override
+    public Page<OrderResponse> findAll(Pageable pageable, String authorization) {
+
+        requireRecaudador(authorization);
+
+        return repository.findByDeletedAtIsNull(pageable)
+                .map(this::toResponse);
+    }
+
+    @Override
+    public OrderResponse findById(UUID id, String authorization) {
+
+        AuthenticatedUser user = userServiceClient.me(authorization);
+        Order order = requireOrder(id);
+
+        if (!user.hasRole("RECAUDADOR")
+                && !order.getUserId().equals(user.userId())) {
+
+            throw new BussinessException(
+                    HttpStatus.FORBIDDEN,
+                    "Solo el dueño de la orden o un RECAUDADOR puede consultarla"
+            );
+        }
+
+        return toResponse(order);
+    }
 
     @Override
     @Transactional
-    public OrderResponse create(CreateOrderRequest request) {
+    public OrderOperationResponse accept(
+            UUID id,
+            String authorization,
+            OrderAuditContext context
+    ) {
 
-        validateDistinctProducts(request.getItems());
+        AuthenticatedUser actor = requireRecaudador(authorization);
+        Order order = requireOrder(id);
 
-        Order order = new Order();
-
-        //validar el id del usuario
-        order.setUserId(request.getUserId());
-        order.setObservations(request.getObservations());
-
-        for (CreateOrderItemRequest item : request.getItems()) {
-            OrderItem orderItem = newItem(item);
-            order.addItem(orderItem);
+        if (order.getStatus() != OrderStatus.PENDING) {
+            throw new BussinessException(
+                    HttpStatus.CONFLICT,
+                    "Solo se pueden aceptar órdenes en estado PENDING"
+            );
         }
 
-        recalculate(order);
+        if (order.getUserId().equals(actor.userId())) {
+            throw new BussinessException(
+                    HttpStatus.FORBIDDEN,
+                    "No puedes aceptar tu propia orden"
+            );
+        }
 
-        Order savedOrder = repository.save(order);
+        OrderStatus previous = order.getStatus();
 
-        return toResponse(savedOrder);
+        order.setStatus(OrderStatus.CONFIRMED);
+        order.touch();
+
+        Order saved = repository.saveAndFlush(order);
+
+        OrderAuditLog audit = recordAudit(
+                actor,
+                saved,
+                "ACCEPT",
+                previous,
+                OrderStatus.CONFIRMED,
+                null,
+                context
+        );
+
+        return OrderOperationResponse.builder()
+                .message("Orden aceptada y auditoría registrada correctamente")
+                .order(toResponse(saved))
+                .audit(toAuditResponse(audit))
+                .build();
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public Page<OrderResponse> findAll(Pageable pageable) {
-        return repository.findByDeletedAtIsNull(pageable).map(this::toResponse);
+    @Transactional
+    public OrderOperationResponse reject(
+            UUID id,
+            RejectOrderRequest request,
+            String authorization,
+            OrderAuditContext context
+    ) {
+
+        AuthenticatedUser actor = requireRecaudador(authorization);
+        Order order = requireOrder(id);
+
+        if (order.getStatus() != OrderStatus.PENDING) {
+            throw new BussinessException(
+                    HttpStatus.CONFLICT,
+                    "Solo se pueden rechazar órdenes en estado PENDING"
+            );
+        }
+
+        if (order.getUserId().equals(actor.userId())) {
+            throw new BussinessException(
+                    HttpStatus.FORBIDDEN,
+                    "No puedes rechazar tu propia orden"
+            );
+        }
+
+        List<UUID> reservationIds = order.getItems() == null
+                ? List.of()
+                : order.getItems().stream()
+                .map(OrderItem::getReservationId)
+                .filter(Objects::nonNull)
+                .toList();
+
+        if (!reservationIds.isEmpty()) {
+            productServiceClient.release(reservationIds);
+        }
+
+        OrderStatus previous = order.getStatus();
+
+        order.setStatus(OrderStatus.CANCELLED);
+        order.touch();
+
+        Order saved = repository.saveAndFlush(order);
+
+        OrderAuditLog audit = recordAudit(
+                actor,
+                saved,
+                "REJECT",
+                previous,
+                OrderStatus.CANCELLED,
+                request.getReason(),
+                context
+        );
+
+        return OrderOperationResponse.builder()
+                .message("Orden rechazada, stock liberado y auditoría registrada correctamente")
+                .order(toResponse(saved))
+                .audit(toAuditResponse(audit))
+                .build();
     }
 
     @Override
-    public Page<OrderResponse> findByUser(UUID userId, Pageable pageable) {
-        return null;
+    @Transactional
+    public OrderOperationResponse changeStatus(
+            UUID id,
+            UpdateOrderStatusRequest request,
+            String authorization,
+            OrderAuditContext context
+    ) {
+
+        AuthenticatedUser actor = requireRecaudador(authorization);
+        Order order = requireOrder(id);
+
+        if (order.getStatus() == OrderStatus.CART) {
+            throw new BussinessException(
+                    HttpStatus.CONFLICT,
+                    "No se puede cambiar el estado de un carrito"
+            );
+        }
+
+        if (order.getUserId().equals(actor.userId())) {
+            throw new BussinessException(
+                    HttpStatus.FORBIDDEN,
+                    "No puedes cambiar el estado de tu propia orden"
+            );
+        }
+
+        if (request.getStatus() == OrderStatus.CANCELLED
+                && order.getStatus() == OrderStatus.PENDING) {
+
+            List<UUID> reservationIds = order.getItems().stream()
+                    .map(OrderItem::getReservationId)
+                    .filter(Objects::nonNull)
+                    .toList();
+
+            productServiceClient.release(reservationIds);
+        }
+
+        OrderStatus previous = order.getStatus();
+        order.setStatus(request.getStatus());
+        order.touch();
+
+        Order saved = repository.saveAndFlush(order);
+
+        OrderAuditLog audit = recordAudit(
+                actor,
+                saved,
+                "STATUS_CHANGE",
+                previous,
+                request.getStatus(),
+                null,
+                context
+        );
+
+        return OrderOperationResponse.builder()
+                .message("Estado de la orden actualizado y auditoría registrada correctamente")
+                .order(toResponse(saved))
+                .audit(toAuditResponse(audit))
+                .build();
     }
 
-    @Override
-    public OrderResponse findById(UUID id) {
-        return null;
+    private AuthenticatedUser requireRecaudador(String authorization) {
+
+        AuthenticatedUser user = userServiceClient.me(authorization);
+
+        if (!user.hasRole("RECAUDADOR")) {
+            throw new BussinessException(
+                    HttpStatus.FORBIDDEN,
+                    "Solo un usuario con rol RECAUDADOR puede gestionar órdenes"
+            );
+        }
+
+        return user;
     }
 
-    @Override
-    public OrderResponse replace(UUID id, ReplaceOrderRequest request) {
-        return null;
-    }
-
-    @Override
-    public OrderResponse changeStatus(UUID id, UpdateOrderStatusRequest request) {
-        return null;
-    }
-
-    @Override
-    public OrderResponse addItem(UUID orderId, CreateOrderItemRequest request) {
-        return null;
-    }
-
-    @Override
-    public OrderResponse changeItemQuantity(UUID orderId, UUID itemId, UpdateItemQuantityRequest request) {
-        return null;
-    }
-
-    @Override
-    public OrderResponse removeItem(UUID orderId, UUID itemId) {
-        return null;
-    }
-
-    @Override
-    public void softDelete(UUID id) {
-
-    }
-
-
-    //FUNCIONES AUXILIARES
     private Order requireOrder(UUID id) {
+
         return repository.findByIdAndDeletedAtIsNull(id)
-                .orElseThrow(() -> new BussinessException(HttpStatus.NOT_FOUND, "Orden no encontrada"));
+                .orElseThrow(() -> new BussinessException(
+                        HttpStatus.NOT_FOUND,
+                        "Orden no encontrada"
+                ));
+    }
+
+    private OrderAuditLog recordAudit(
+            AuthenticatedUser actor,
+            Order order,
+            String action,
+            OrderStatus previousStatus,
+            OrderStatus newStatus,
+            String reason,
+            OrderAuditContext context
+    ) {
+
+        String itemsJson;
+
+        try {
+
+            List<Map<String, Object>> items = order.getItems() == null
+                    ? List.of()
+                    : order.getItems().stream()
+                    .map(item -> Map.<String, Object>of(
+                            "productId", item.getProductId(),
+                            "productSku", item.getProductSku(),
+                            "productName", item.getProductName(),
+                            "quantity", item.getQuantity(),
+                            "unitPrice", item.getUnitPrice(),
+                            "subtotal", item.getSubtotal()
+                    ))
+                    .toList();
+
+            itemsJson = objectMapper.writeValueAsString(items);
+
+        } catch (Exception exception) {
+            itemsJson = "[]";
+        }
+
+        OrderAuditLog audit = OrderAuditLog.builder()
+                .orderId(order.getId())
+                .actorId(actor.userId())
+                .actorUsername(actor.username())
+                .actorRole("RECAUDADOR")
+                .action(action)
+                .previousStatus(previousStatus.name())
+                .newStatus(newStatus.name())
+                .total(order.getTotal())
+                .itemsJson(itemsJson)
+                .customerId(order.getUserId())
+                .customerUsername(
+                        order.getUser() == null
+                                ? ""
+                                : order.getUser().getUsername()
+                )
+                .reason(reason)
+                .ip(context == null ? null : context.ip())
+                .userAgent(context == null ? null : context.userAgent())
+                .requestId(context == null ? null : context.requestId())
+                .createdAt(Instant.now())
+                .build();
+
+        return auditRepository.save(audit);
+    }
+
+    private OrderAuditResponse toAuditResponse(OrderAuditLog audit) {
+
+        return OrderAuditResponse.builder()
+                .id(audit.getId())
+                .orderId(audit.getOrderId())
+                .actorId(audit.getActorId())
+                .actorUsername(audit.getActorUsername())
+                .actorRole(audit.getActorRole())
+                .action(audit.getAction())
+                .previousStatus(audit.getPreviousStatus())
+                .newStatus(audit.getNewStatus())
+                .total(audit.getTotal())
+                .customerId(audit.getCustomerId())
+                .customerUsername(audit.getCustomerUsername())
+                .reason(audit.getReason())
+                .createdAt(audit.getCreatedAt())
+                .build();
+    }
+
+    private ResolvedProduct resolveOne(CreateOrderItemRequest item) {
+
+        ResolveResponse response = productServiceClient.resolve(
+                List.of(new ResolveItem(
+                        item.getProductId(),
+                        item.getSku(),
+                        item.getNombre()
+                ))
+        );
+
+        if (response == null
+                || response.items() == null
+                || response.items().size() != 1) {
+
+            throw new BussinessException(
+                    HttpStatus.BAD_GATEWAY,
+                    "El servicio de productos no devolvió el producto solicitado"
+            );
+        }
+
+        return response.items().get(0);
+    }
+
+    private List<ReserveItem> resolveAndMerge(List<CreateOrderItemRequest> inputs) {
+
+        List<ResolveItem> resolveItems = inputs.stream()
+                .map(item -> new ResolveItem(
+                        item.getProductId(),
+                        item.getSku(),
+                        item.getNombre()
+                ))
+                .toList();
+
+        ResolveResponse response = productServiceClient.resolve(resolveItems);
+
+        if (response == null
+                || response.items() == null
+                || response.items().size() != inputs.size()) {
+
+            throw new BussinessException(
+                    HttpStatus.BAD_GATEWAY,
+                    "El servicio de productos no devolvió todos los productos"
+            );
+        }
+
+        Map<UUID, Integer> quantities = new LinkedHashMap<>();
+
+        for (int index = 0; index < inputs.size(); index++) {
+
+            ResolvedProduct product = response.items().get(index);
+            Integer quantity = inputs.get(index).getQuantity();
+
+            quantities.merge(product.productId(), quantity, Integer::sum);
+        }
+
+        return quantities.entrySet().stream()
+                .map(entry -> {
+
+                    if (entry.getValue() > 100) {
+                        throw new BussinessException(
+                                HttpStatus.BAD_REQUEST,
+                                "La cantidad máxima por producto es 100"
+                        );
+                    }
+
+                    return new ReserveItem(entry.getKey(), entry.getValue());
+                })
+                .toList();
+    }
+
+    private AuthenticatedUser requireClient(String authorization) {
+
+        AuthenticatedUser user = userServiceClient.me(authorization);
+
+        if (!user.hasRole("CLIENTE")) {
+            throw new BussinessException(
+                    HttpStatus.FORBIDDEN,
+                    "Solo un usuario con rol CLIENTE puede comprar"
+            );
+        }
+
+        return user;
+    }
+
+    private void syncReservedItems(Order order, ReserveResponse reservation) {
+
+        if (reservation == null
+                || reservation.items() == null
+                || reservation.items().isEmpty()) {
+
+            throw new BussinessException(
+                    HttpStatus.BAD_GATEWAY,
+                    "El servicio de productos no devolvió las reservas"
+            );
+        }
+
+        for (ReservedItem reserved : reservation.items()) {
+
+            KnownProduct product = knownProductService.upsert(reserved);
+
+            OrderItem item = order.getItems() == null
+                    ? null
+                    : order.getItems().stream()
+                    .filter(existing -> reserved.productId().equals(existing.getProductId()))
+                    .findFirst()
+                    .orElse(null);
+
+            if (item == null) {
+                item = new OrderItem();
+                order.addItem(item);
+            }
+
+            item.setProduct(product);
+            item.setProductName(reserved.productName());
+            item.setProductSku(reserved.productSku());
+            item.setUnitPrice(reserved.unitPrice().setScale(2, RoundingMode.UNNECESSARY));
+            item.setQuantity(reserved.quantity());
+            item.setSubtotal(calculateLine(item.getUnitPrice(), item.getQuantity()));
+            item.setReservationId(reserved.reservationId());
+            item.setRemainingStock(reserved.remainingStock());
+        }
+    }
+
+    private List<ReserveItem> addExistingQuantities(
+            Order cart,
+            List<ReserveItem> requested
+    ) {
+
+        return requested.stream()
+                .map(item -> new ReserveItem(
+                        item.productId(),
+                        item.quantity() + existingQuantity(cart, item.productId())
+                ))
+                .toList();
+    }
+
+    private int existingQuantity(Order cart, UUID productId) {
+
+        if (cart.getItems() == null) {
+            return 0;
+        }
+
+        return cart.getItems().stream()
+                .filter(item -> productId.equals(item.getProductId()))
+                .mapToInt(OrderItem::getQuantity)
+                .sum();
     }
 
     private OrderItem requireItem(Order order, UUID itemId) {
-        return order.getItems().stream().filter(i -> itemId.equals(i.getId())).findFirst()
-                .orElseThrow(() -> new BussinessException(HttpStatus.NOT_FOUND,
-                        "El ítem no pertenece a la orden"));
-    }
 
-    private void requirePending(Order order) {
-        if (order.getStatus() != OrderStatus.PENDING) {
-            throw new BussinessException(HttpStatus.CONFLICT, "Solo se permiten cambios en órdenes PENDING");
-        }
-    }
-
-    private void validateDistinctProducts(List<CreateOrderItemRequest> inputs) {
-        Set<UUID> seen = new HashSet<>();
-        for (CreateOrderItemRequest input : inputs) {
-            if (!seen.add(input.getProductId())) {
-                throw new BussinessException(HttpStatus.CONFLICT,
-                        "No se puede repetir productId dentro de una orden; aumente quantity");
-            }
-        }
-    }
-
-    private OrderItem newItem(CreateOrderItemRequest input) {
-        OrderItem item = new OrderItem();
-        item.setProductId(input.getProductId());
-        copyInputToItem(input, item);
-        return item;
-    }
-
-    private void copyInputToItem(CreateOrderItemRequest input, OrderItem item) {
-        item.setProductName(input.getProductName());
-        item.setProductSku(input.getProductSku());
-        item.setUnitPrice(input.getUnitPrice().setScale(2, RoundingMode.UNNECESSARY));
-        item.setQuantity(input.getQuantity());
-        item.setSubtotal(calculateLine(item.getUnitPrice(), item.getQuantity()));
+        return order.getItems().stream()
+                .filter(item -> itemId.equals(item.getId()))
+                .findFirst()
+                .orElseThrow(() -> new BussinessException(
+                        HttpStatus.NOT_FOUND,
+                        "El ítem no pertenece al carrito"
+                ));
     }
 
     private BigDecimal calculateLine(BigDecimal price, int quantity) {
-        BigDecimal subtotal = price.multiply(BigDecimal.valueOf(quantity)).setScale(2, RoundingMode.UNNECESSARY);
+
+        BigDecimal subtotal = price.multiply(BigDecimal.valueOf(quantity))
+                .setScale(2, RoundingMode.UNNECESSARY);
+
         checkAmount(subtotal);
+
         return subtotal;
     }
 
     private void recalculate(Order order) {
+
+        if (order.getItems() == null || order.getItems().isEmpty()) {
+            order.setTotal(BigDecimal.ZERO.setScale(2));
+            order.touch();
+            return;
+        }
+
         BigDecimal total = order.getItems().stream()
                 .map(OrderItem::getSubtotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add)
                 .setScale(2, RoundingMode.UNNECESSARY);
+
         checkAmount(total);
         order.setTotal(total);
         order.touch();
     }
 
     private void checkAmount(BigDecimal amount) {
+
         if (amount.compareTo(MAX_AMOUNT) > 0) {
-            throw new BussinessException(HttpStatus.UNPROCESSABLE_ENTITY,
-                    "El monto excede el máximo permitido DECIMAL(14,2)");
+            throw new BussinessException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "El monto excede el máximo permitido DECIMAL(14,2)"
+            );
         }
     }
 
-    //mapper
+    private void releaseQuietly(ReserveResponse reservation) {
+
+        try {
+
+            if (reservation == null || reservation.items() == null) {
+                return;
+            }
+
+            List<UUID> reservationIds = reservation.items().stream()
+                    .map(ReservedItem::reservationId)
+                    .filter(Objects::nonNull)
+                    .toList();
+
+            productServiceClient.release(reservationIds);
+
+        } catch (RuntimeException ignored) {
+            // La compensación se reintenta en una siguiente operación.
+        }
+    }
+
     private OrderResponse toResponse(Order order) {
-        List<OrderItemResponse> items = order.getItems().stream()
-                .map(i -> OrderItemResponse.builder()
-                        .id(i.getId())
-                        .productId(i.getProductId())
-                        .productSku(i.getProductSku())
-                        .productName(i.getProductName())
-                        .unitPrice(i.getUnitPrice())
-                        .quantity(i.getQuantity())
-                        .subtotal(i.getSubtotal())
+
+        List<OrderItemResponse> items = order.getItems() == null
+                ? List.of()
+                : order.getItems().stream()
+                .map(item -> OrderItemResponse.builder()
+                        .id(item.getId())
+                        .productId(item.getProductId())
+                        .productName(item.getProductName())
+                        .productSku(item.getProductSku())
+                        .unitPrice(item.getUnitPrice())
+                        .quantity(item.getQuantity())
+                        .subtotal(item.getSubtotal())
+                        .remainingStock(item.getRemainingStock())
                         .build())
                 .toList();
+
         return OrderResponse.builder()
                 .id(order.getId())
                 .userId(order.getUserId())
@@ -191,5 +846,4 @@ public class OrderServiceImpl implements OrderService {
                 .items(items)
                 .build();
     }
-
 }

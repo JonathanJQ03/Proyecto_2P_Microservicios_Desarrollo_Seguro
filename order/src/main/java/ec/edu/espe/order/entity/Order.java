@@ -17,7 +17,6 @@ import java.util.UUID;
         @Index(name = "idx_order_status", columnList = "order_status"),
         @Index(name = "idx_order_created_at", columnList = "created_at")
 })
-@Data
 @Getter
 @Setter
 @NoArgsConstructor
@@ -30,9 +29,13 @@ public class Order {
     @Column(name = "id", nullable = false, updatable = false, columnDefinition = "char(36)")
     private UUID Id;
 
-    @JdbcTypeCode(SqlTypes.CHAR)
-    @Column(name = "user_id", nullable = false, columnDefinition = "char(36)")
-    private UUID userId;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(
+            name = "user_id",
+            nullable = false,
+            foreignKey = @ForeignKey(name = "fk_orders_known_user")
+    )
+    private KnownUser user;
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)
@@ -43,7 +46,7 @@ public class Order {
     private String observations;
 
     @Column(name = "total", nullable = false, precision = 14, scale = 2)
-    private BigDecimal total = new BigDecimal(0.00);
+    private BigDecimal total = new BigDecimal("0.00");
 
     @Version
     @Column(name = "version", nullable = false)
@@ -96,6 +99,10 @@ public class Order {
             item.setOrder(null);
             touch();
         }
+    }
+
+    public UUID getUserId() {
+        return user == null ? null : user.getUserId();
     }
 
     public void touch() {

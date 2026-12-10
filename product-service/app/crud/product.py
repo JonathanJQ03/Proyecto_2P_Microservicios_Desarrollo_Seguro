@@ -24,14 +24,24 @@ def get_product(db: Session, product_id):
     return db.scalar(stmt)
 
 
-def get_products(db: Session, skip: int = 0, limit: int = 20):
+def get_products(db: Session, skip: int = 0, limit: int = 20, only_available: bool = False):
     stmt = (
         select(Product)
-        .where(Product.fecha_eliminacion.is_(None))
-        .offset(skip)
+        .where(
+            Product.fecha_eliminacion.is_(None),
+            Product.estado.is_(True),
+        )
+    )
+
+    if only_available:
+        stmt = stmt.where(Product.stock > 0)
+
+    stmt = (
+        stmt.offset(skip)
         .limit(limit)
         .order_by(Product.nombre.asc())
     )
+
     return db.scalars(stmt).all()
 
 

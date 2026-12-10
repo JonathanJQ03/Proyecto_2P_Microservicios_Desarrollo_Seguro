@@ -1,5 +1,8 @@
 import {
+  HttpException,
+  HttpStatus,
   Injectable,
+  Logger,
   ServiceUnavailableException,
   OnModuleInit,
   UnauthorizedException,
@@ -20,8 +23,17 @@ import { UsersService } from '../users/users.service.js';
 import { LoginDto } from './dto/login.dto/login.dto.js';
 import { JwtPayload } from './interfaces/jwt-payload/jwt-payload.interface.js';
 
+/*
+ * Política de bloqueo por OTP fallidos:
+ * 3 códigos incorrectos consecutivos bloquean la cuenta 30 minutos.
+ */
+const OTP_MAX_ATTEMPTS = 3;
+const OTP_LOCK_MS = 30 * 60 * 1000;
+
 @Injectable()
 export class AuthService implements OnModuleInit {
+  private readonly logger = new Logger(AuthService.name);
+
   private dummyHash = '';
 
   constructor(
@@ -74,6 +86,12 @@ export class AuthService implements OnModuleInit {
     }
     if (this.configService.get('EMAIL_MFA_ENABLED') !== 'true') return this.issueSession(current);
 
+    /*
+     * Si la cuenta está bloqueada por OTP fallidos,
+     * no se genera ni se envía un código nuevo.
+     */
+    await this.assertOtpNotLocked(current.id);
+
     const demoCode = allowDemo ? this.demoAccessCode(current) : undefined;
     const code = demoCode ?? String(randomInt(1000000)).padStart(6, '0');
     const salt = randomBytes(16).toString('hex');
@@ -90,24 +108,72 @@ export class AuthService implements OnModuleInit {
   }
 
   async verifyEmail({ challengeId, code }: EmailCodeDto) {
-    const challenge = await this.challenges.manager.transaction(async manager => {
+    const result = await this.challenges.manager.transaction(async manager => {
       const repository = manager.getRepository(AuthChallenge);
+      const users = manager.getRepository(User);
       const pending = await repository.findOne({
         where: { id: challengeId, kind: 'email-code', expiresAt: MoreThan(new Date()), attempts: MoreThan(0) },
         lock: { mode: 'pessimistic_write' },
       });
-      if (!pending || pending.expiresAt.getTime() <= Date.now()) return null;
+      if (!pending || pending.expiresAt.getTime() <= Date.now()) return { status: 'invalid' as const };
+
+      const userId = String(pending.payload.userId);
+      const user = await users.findOne({ where: { id: userId }, lock: { mode: 'pessimistic_write' } });
+      if (!user) {
+        await repository.delete(pending.id);
+        return { status: 'invalid' as const };
+      }
+
+      /*
+       * El bloqueo se evalúa antes de comparar el código:
+       * aunque el atacante conserve un challenge válido,
+       * no puede seguir probando durante los 30 minutos.
+       */
+      if (user.otpLockedUntil && user.otpLockedUntil.getTime() > Date.now()) {
+        await repository.delete(pending.id);
+        return {
+          status: 'locked' as const,
+          retryAfterSeconds: Math.ceil((user.otpLockedUntil.getTime() - Date.now()) / 1000),
+        };
+      }
+
+      /*
+       * Bloqueo vencido: se limpia de forma perezosa
+       * antes de permitir un nuevo intento.
+       */
+      if (user.otpLockedUntil) {
+        await users.update(user.id, { otpLockedUntil: null, failedOtpAttempts: 0 });
+      }
 
       const actual = Buffer.from(this.codeDigest(code, String(pending.payload.salt)), 'hex');
       const expected = Buffer.from(String(pending.payload.digest), 'hex');
       if (!timingSafeEqual(actual, expected)) {
+        const failedAttempts = (user.failedOtpAttempts ?? 0) + 1;
+        if (failedAttempts >= OTP_MAX_ATTEMPTS) {
+          const lockedUntil = new Date(Date.now() + OTP_LOCK_MS);
+          await users.update(user.id, { failedOtpAttempts: 0, otpLockedUntil: lockedUntil });
+          await repository.delete(pending.id);
+          this.logger.warn(`Cuenta ${user.id} bloqueada por OTP fallidos hasta ${lockedUntil.toISOString()}`);
+          return { status: 'locked' as const, retryAfterSeconds: OTP_LOCK_MS / 1000 };
+        }
+        await users.update(user.id, { failedOtpAttempts: failedAttempts });
         await repository.decrement({ id: pending.id }, 'attempts', 1);
-        return null;
+        return { status: 'invalid' as const };
       }
+
+      /*
+       * Código correcto: se reinicia el contador
+       * y se elimina cualquier bloqueo pendiente.
+       */
+      await users.update(user.id, { failedOtpAttempts: 0, otpLockedUntil: null });
       await repository.delete(pending.id);
-      return pending;
+      return { status: 'ok' as const, challenge: pending };
     });
-    if (!challenge) throw new UnauthorizedException('Código incorrecto o expirado');
+
+    if (result.status === 'locked') throw this.otpLockedException(result.retryAfterSeconds);
+    if (result.status === 'invalid') throw new UnauthorizedException('Código incorrecto o expirado');
+
+    const challenge = result.challenge;
     const user = await this.usersService.findActiveWithRoles(String(challenge.payload.userId));
     if (!user || user.tokenVersion !== challenge.payload.tokenVersion || user.email !== challenge.payload.email) {
       throw new UnauthorizedException('La verificación ya no es válida');
@@ -116,6 +182,35 @@ export class AuthService implements OnModuleInit {
       throw new UnauthorizedException('La verificación ya no es válida');
     }
     return this.issueSession(user);
+  }
+
+  private async assertOtpNotLocked(userId: string): Promise<void> {
+    const user = await this.users.findOne({ where: { id: userId } });
+    if (!user) throw new UnauthorizedException('Usuario no autorizado');
+
+    if (user.otpLockedUntil && user.otpLockedUntil.getTime() > Date.now()) {
+      throw this.otpLockedException(Math.ceil((user.otpLockedUntil.getTime() - Date.now()) / 1000));
+    }
+
+    /*
+     * Si el bloqueo ya venció, se limpia para que
+     * el usuario recupere sus 3 intentos.
+     */
+    if (user.otpLockedUntil) {
+      await this.users.update(user.id, { otpLockedUntil: null, failedOtpAttempts: 0 });
+    }
+  }
+
+  private otpLockedException(retryAfterSeconds: number): HttpException {
+    const minutes = Math.max(1, Math.ceil(retryAfterSeconds / 60));
+    return new HttpException(
+      {
+        statusCode: HttpStatus.LOCKED,
+        message: `Cuenta bloqueada temporalmente por demasiados intentos fallidos. Intenta de nuevo en ${minutes} minuto(s).`,
+        retryAfterSeconds,
+      },
+      HttpStatus.LOCKED,
+    );
   }
 
   private demoAccessCode(user: User): string | undefined {
@@ -203,7 +298,12 @@ export class AuthService implements OnModuleInit {
 
   private async createChallenge(kind: AuthChallenge['kind'], payload: AuthChallenge['payload'], lifetime: number) {
     await this.challenges.delete({ expiresAt: LessThanOrEqual(new Date()) });
-    return this.challenges.save(this.challenges.create({ kind, payload, expiresAt: new Date(Date.now() + lifetime), attempts: 5 }));
+    return this.challenges.save(this.challenges.create({
+      kind,
+      payload,
+      expiresAt: new Date(Date.now() + lifetime),
+      attempts: kind === 'email-code' ? OTP_MAX_ATTEMPTS : 5,
+    }));
   }
 
   private async getChallenge(id: string, kind: AuthChallenge['kind']) {

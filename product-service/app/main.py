@@ -1,7 +1,9 @@
 from contextlib import (
     asynccontextmanager,
+    suppress,
 )
 
+import asyncio
 import httpx
 
 from fastapi import FastAPI
@@ -21,6 +23,35 @@ from app.db.init_db import (
 from app.db.seed import (
     seed_database,
 )
+
+from app.services.inventory_cleanup import (
+    release_expired_reservations,
+)
+
+
+async def reservation_cleanup_loop() -> None:
+
+    while True:
+
+        await asyncio.sleep(60)
+
+        try:
+
+            released = await asyncio.to_thread(
+                release_expired_reservations
+            )
+
+            if released:
+
+                print(
+                    f"🧹 Reservas vencidas liberadas: {released}"
+                )
+
+        except Exception as error:
+
+            print(
+                f"⚠️ Error liberando reservas vencidas: {error}"
+            )
 
 
 @asynccontextmanager
@@ -56,6 +87,10 @@ async def lifespan(
         follow_redirects=False,
     )
 
+    cleanup_task = asyncio.create_task(
+        reservation_cleanup_loop()
+    )
+
     print("✅ Product Service inicializado")
 
     try:
@@ -63,6 +98,11 @@ async def lifespan(
         yield
 
     finally:
+
+        cleanup_task.cancel()
+
+        with suppress(asyncio.CancelledError):
+            await cleanup_task
 
         await app.state.user_service_client.aclose()
 

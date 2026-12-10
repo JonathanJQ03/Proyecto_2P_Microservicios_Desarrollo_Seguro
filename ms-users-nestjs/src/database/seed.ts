@@ -43,6 +43,7 @@ const rolesSeed = [
   'ADMIN',
   'CLIENTE',
   'OPERADOR',
+  'RECAUDADOR',
 ] as const;
 
 /*
@@ -131,6 +132,22 @@ const usersSeed = [
 
     roles: [
       'CLIENTE',
+    ],
+  },
+
+  {
+    cedula: '1712345676',
+    nombres: 'Rosa',
+    apellidos: 'Vera Recaudación',
+    fechaNacimiento: '1991-04-18',
+    username: 'rvera',
+    email: 'rvera@example.com',
+    telefono: '0991000006',
+    password: 'ClaveSegura2026!',
+    estado: true,
+
+    roles: [
+      'RECAUDADOR',
     ],
   },
 

@@ -31,6 +31,7 @@ from app.schemas.auth import (
 from app.schemas.product import (
     ProductCreate,
     ProductRead,
+    ProductSummary,
     ProductUpdate,
 )
 
@@ -39,7 +40,7 @@ from app.security.dependencies import (
 )
 
 from app.security.roles import (
-    ADMIN_ONLY,
+    OPERATOR_ONLY,
     PRODUCT_WRITE_ROLES,
     READ_ROLES,
 )
@@ -92,9 +93,42 @@ def create_product_endpoint(
 
 @router.get(
     "/",
-    response_model=list[ProductRead],
+    response_model=list[ProductSummary],
 )
 def list_products_endpoint(
+    page: int = Query(
+        1,
+        ge=1,
+    ),
+    limit: int = Query(
+        20,
+        ge=1,
+        le=100,
+    ),
+    only_available: bool = Query(
+        False,
+        description="Si es true, solo devuelve productos con stock mayor a cero",
+    ),
+    _current_user: AuthenticatedUser = Depends(require_roles(*READ_ROLES)),
+    db: Session = Depends(get_db),
+):
+
+    skip = (page - 1) * limit
+
+    return get_products(
+        db,
+        skip=skip,
+        limit=limit,
+        only_available=only_available,
+    )
+
+
+@router.get(
+    "/available",
+    response_model=list[ProductSummary],
+    summary="Listar productos disponibles",
+)
+def list_available_products_endpoint(
     page: int = Query(
         1,
         ge=1,
@@ -114,6 +148,7 @@ def list_products_endpoint(
         db,
         skip=skip,
         limit=limit,
+        only_available=True,
     )
 
 
@@ -207,7 +242,7 @@ def update_product_endpoint(
 )
 def delete_product_endpoint(
     product_id: UUID,
-    _current_user: AuthenticatedUser = Depends(require_roles(*ADMIN_ONLY)),
+    _current_user: AuthenticatedUser = Depends(require_roles(*OPERATOR_ONLY)),
     db: Session = Depends(get_db),
 ):
 

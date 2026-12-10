@@ -1,12 +1,16 @@
+import secrets
 from collections.abc import Callable
 
 from fastapi import (
     Depends,
+    Header,
     HTTPException,
     Request,
     Security,
     status,
 )
+
+from app.core.config import settings
 
 from fastapi.security import (
     HTTPAuthorizationCredentials,
@@ -148,3 +152,40 @@ def require_roles(
         return current_user
 
     return role_dependency
+
+
+# ============================================
+# Token servicio-servicio
+# ============================================
+
+def require_internal_token(
+    x_internal_token: str | None = Header(
+        default=None,
+        alias="X-Internal-Token",
+    ),
+) -> None:
+
+    expected = settings.INTERNAL_SERVICE_TOKEN
+
+    if not expected:
+
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "El token interno del servicio "
+                "no está configurado"
+            ),
+        )
+
+    if (
+        not x_internal_token
+        or not secrets.compare_digest(
+            x_internal_token,
+            expected,
+        )
+    ):
+
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token interno inválido",
+        )

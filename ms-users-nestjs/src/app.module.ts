@@ -11,6 +11,7 @@ import { UserRolesModule } from './user-roles/user-roles.module.js';
 import { UsersModule } from './users/users.module.js';
 import { RequestIdMiddleware } from './common/middleware/request-id/request-id.middleware.js';
 import { AuthModule } from './auth/auth.module.js';
+import { AuditModule } from './audit/audit.module.js';
 import { JwtAuthGuard } from './auth/guards/jwt-auth/jwt-auth.guard.js';
 import { RolesGuard } from './auth/guards/roles/roles.guard.js';
 import { AppController } from './app.controller.js';
@@ -74,6 +75,7 @@ import { AppController } from './app.controller.js';
     MenusModule,
     UserRolesModule,
     AuthModule,
+    AuditModule,
   ],
   controllers: [AppController],
   providers: [

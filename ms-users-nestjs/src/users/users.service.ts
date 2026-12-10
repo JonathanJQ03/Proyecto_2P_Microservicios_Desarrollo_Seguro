@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   ServiceUnavailableException,
@@ -23,6 +24,13 @@ import { User } from './entities/user.entity.js';
 import { Role } from '../roles/entities/role.entity.js';
 import { UserRole } from '../user-roles/entities/user-role.entity.js';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto/pagination-query.dto.js';
+import { AuditService } from '../audit/audit.service.js';
+import { AuditAction } from '../audit/audit.constants.js';
+import type { AuditContext } from '../audit/audit-context.js';
+import {
+  activeAdminCount,
+  hasActiveAdminRole,
+} from '../common/security/admin-policy.js';
 
 function isUniqueViolation(error: unknown): boolean {
   if (!(error instanceof QueryFailedError)) {
@@ -70,6 +78,7 @@ export class UsersService {
     private readonly usersRepository: Repository<User>,
     private readonly gmail: GmailSender,
     private readonly notices: UserNotices,
+    private readonly audit: AuditService,
   ) {}
 
   async register({ password, confirmPassword, ...data }: RegisterUserDto) {
@@ -79,8 +88,17 @@ export class UsersService {
     return { username: user.username };
   }
 
-  async create({ roleId, ...data }: CreateUserDto): Promise<User> {
-    return this.persistNewUser(data, data.cedula, roleId ? { id: roleId } : undefined);
+  async create(
+    { roleId, ...data }: CreateUserDto,
+    context: AuditContext,
+  ): Promise<User> {
+    return this.persistNewUser(
+      data,
+      data.cedula,
+      roleId ? { id: roleId } : undefined,
+      undefined,
+      context,
+    );
   }
 
   registerWithGoogle(data: Omit<CreateUserDto, 'roleId' | 'estado'>, sub: string, ticket: string) {
@@ -92,6 +110,7 @@ export class UsersService {
     password: string,
     roleFilter?: { id: string } | { rol: string },
     google?: { sub: string; ticket: string },
+    context?: AuditContext,
   ): Promise<User> {
     const base = usernameBase(data.nombres, data.apellidos);
     const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
@@ -118,6 +137,19 @@ export class UsersService {
           const { id } = await users.save(users.create({ ...data, username, passwordHash, googleSub: google?.sub }));
           if (role) await manager.insert(UserRole, { userId: id, roleId: role.id });
           await this.notices.enqueue(manager, data.email, google ? 'Cuenta creada con Google' : 'Cuenta creada');
+          if (context) {
+            await this.audit.record(manager, {
+              ...context,
+              action: AuditAction.USER_CREATED,
+              targetUserId: id,
+              targetUsername: username,
+              roleId: role?.id,
+              roleName: role?.rol,
+              details: {
+                role: role?.rol ?? null,
+              },
+            });
+          }
           return users.findOneOrFail({ where: { id }, relations: { userRoles: { role: true } } });
         });
       } catch (error) {
@@ -260,7 +292,11 @@ export class UsersService {
     });
   }
 
-  async update(id: string, dto: UpdateUserDto): Promise<User> {
+  async update(
+    id: string,
+    dto: UpdateUserDto,
+    context: AuditContext,
+  ): Promise<User> {
     try {
       await this.usersRepository.manager.transaction(async manager => {
         const users = manager.getRepository(User);
@@ -268,12 +304,54 @@ export class UsersService {
         if (!user) throw new NotFoundException('Usuario no encontrado');
         const changes = Object.entries(dto).filter(([key, value]) => value !== undefined && user[key as keyof User] !== value);
         if (!changes.length) return;
+
+        const targetIsAdmin = await hasActiveAdminRole(manager, id);
+
+        if (
+          dto.email &&
+          dto.email !== user.email &&
+          targetIsAdmin &&
+          id !== context.actorId
+        ) {
+          throw new ForbiddenException(
+            'No puedes cambiar el correo de otro ADMIN',
+          );
+        }
+
+        const deactivating = user.estado && dto.estado === false;
+
+        if (deactivating && id === context.actorId) {
+          throw new ForbiddenException('No puedes desactivar tu propia cuenta');
+        }
+
+        if (deactivating && targetIsAdmin) {
+          const otherAdmins = await activeAdminCount(manager, id);
+
+          if (otherAdmins === 0) {
+            throw new ConflictException(
+              'No se puede desactivar el último ADMIN activo',
+            );
+          }
+        }
+
         await users.update(id, Object.fromEntries(changes) as UpdateUserDto);
         const event = dto.estado !== undefined && dto.estado !== user.estado
           ? (dto.estado ? 'Cuenta activada' : 'Cuenta desactivada')
           : dto.email && dto.email !== user.email ? 'Correo de la cuenta actualizado' : 'Datos de la cuenta actualizados';
         await this.notices.enqueue(manager, user.email, event);
         if (dto.email && dto.email !== user.email) await this.notices.enqueue(manager, dto.email, 'Correo de la cuenta actualizado');
+
+        await this.audit.record(manager, {
+          ...context,
+          action: AuditAction.USER_UPDATED,
+          targetUserId: user.id,
+          targetUsername: user.username,
+          details: {
+            changedFields: changes.map(([key]) => key),
+            previousStatus: user.estado,
+            newStatus: dto.estado ?? user.estado,
+          },
+        });
       });
       return this.findOne(id);
     } catch (error) {
@@ -309,7 +387,7 @@ export class UsersService {
     });
   }
 
-  async resetPassword(id: string): Promise<void> {
+  async resetPassword(id: string, context: AuditContext): Promise<void> {
     const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#%+=?_*-';
     let password: string;
     do {
@@ -321,22 +399,55 @@ export class UsersService {
       const users = manager.getRepository(User);
       const user = await users.findOne({
         where: { id, fechaEliminacion: IsNull() },
-        select: { id: true, email: true },
+        select: { id: true, email: true, username: true },
         lock: { mode: 'pessimistic_write' },
       });
       if (!user) throw new NotFoundException('Usuario no encontrado');
       await users.update(id, { passwordHash, tokenVersion: () => '"token_version" + 1' });
+      await this.audit.record(manager, {
+        ...context,
+        action: AuditAction.USER_PASSWORD_RESET,
+        targetUserId: user.id,
+        targetUsername: user.username,
+        details: {
+          passwordReset: true,
+        },
+      });
       await this.gmail.sendResetPassword(user.email, password);
     });
   }
 
-  async remove(id: string): Promise<void> {
+  async remove(id: string, context: AuditContext): Promise<void> {
     await this.usersRepository.manager.transaction(async manager => {
       const users = manager.getRepository(User);
       const user = await users.findOne({ where: { id }, lock: { mode: 'pessimistic_write' } });
       if (!user) throw new NotFoundException('Usuario no encontrado');
+
+      if (id === context.actorId) {
+        throw new ForbiddenException('No puedes eliminar tu propia cuenta');
+      }
+
+      if (await hasActiveAdminRole(manager, id)) {
+        const otherAdmins = await activeAdminCount(manager, id);
+
+        if (otherAdmins === 0) {
+          throw new ConflictException(
+            'No se puede eliminar el último ADMIN activo',
+          );
+        }
+      }
+
       await users.softDelete(id);
       await this.notices.enqueue(manager, user.email, 'Cuenta eliminada');
+      await this.audit.record(manager, {
+        ...context,
+        action: AuditAction.USER_DELETED,
+        targetUserId: user.id,
+        targetUsername: user.username,
+        details: {
+          softDeleted: true,
+        },
+      });
     });
   }
 

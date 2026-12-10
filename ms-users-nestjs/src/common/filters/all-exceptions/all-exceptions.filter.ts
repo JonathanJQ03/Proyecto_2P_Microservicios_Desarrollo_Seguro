@@ -32,6 +32,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     let message: string | string[] = 'Internal server error';
 
+    let retryAfterSeconds: number | undefined;
+
     if (isHttpException) {
       const exceptionResponse = exception.getResponse();
 
@@ -47,7 +49,18 @@ export class AllExceptionsFilter implements ExceptionFilter {
             message: string | string[];
           }
         ).message;
+
+        if (
+          'retryAfterSeconds' in exceptionResponse &&
+          typeof exceptionResponse.retryAfterSeconds === 'number'
+        ) {
+          retryAfterSeconds = exceptionResponse.retryAfterSeconds;
+        }
       }
+    }
+
+    if (retryAfterSeconds !== undefined) {
+      response.setHeader('Retry-After', String(retryAfterSeconds));
     }
 
     if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
@@ -60,6 +73,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     response.status(status).json({
       statusCode: status,
       message,
+      ...(retryAfterSeconds !== undefined ? { retryAfterSeconds } : {}),
       timestamp: new Date().toISOString(),
       path: request.url,
       requestId: request.requestId,

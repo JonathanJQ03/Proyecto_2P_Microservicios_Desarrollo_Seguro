@@ -112,6 +112,19 @@ export class User {
   @Column({ name: 'demo_seed_account', type: 'boolean', default: false })
   demoSeedAccount!: boolean;
 
+  /*
+   * Bloqueo temporal por códigos OTP fallidos.
+   *
+   * No se exponen en las respuestas HTTP.
+   */
+  @Exclude()
+  @Column({ name: 'failed_otp_attempts', type: 'integer', default: 0 })
+  failedOtpAttempts!: number;
+
+  @Exclude()
+  @Column({ name: 'otp_locked_until', type: 'timestamptz', nullable: true })
+  otpLockedUntil!: Date | null;
+
   @VersionColumn({
     name: 'version',
   })

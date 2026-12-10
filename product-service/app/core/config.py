@@ -36,6 +36,12 @@ class Settings(BaseSettings):
 
     USER_SERVICE_TIMEOUT_SECONDS: float = 3.0
 
+    # ==========================================
+    # Comunicación entre microservicios
+    # ==========================================
+
+    INTERNAL_SERVICE_TOKEN: str = ""
+
     model_config = SettingsConfigDict(
         env_file=".env",
         case_sensitive=True,

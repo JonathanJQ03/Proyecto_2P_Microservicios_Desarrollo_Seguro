@@ -9,13 +9,19 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Req,
 } from '@nestjs/common';
 
+import type { Request } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { CreateUserRoleDto } from './dto/create-user-role.dto.js';
 import { UpdateUserRoleDto } from './dto/update-user-role.dto.js';
 import { UserRolesService } from './user-roles.service.js';
 import { Roles } from '../auth/decorators/roles/roles.decorator.js';
+import { CurrentUser } from '../auth/decorators/current-user/current-user.decorator.js';
+import type { AuthenticatedUser } from '../auth/interfaces/authenticated-user/authenticated-user.interface.js';
+import { auditContext } from '../audit/audit-context.js';
+import { AUDIT_SUCCESS_MESSAGE } from '../audit/audit.constants.js';
 
 @Controller('user-roles')
 export class UserRolesController {
@@ -29,15 +35,25 @@ export class UserRolesController {
       ttl: 60_000,
     },
   })
-  create(
+  async create(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Req() request: Request,
     @Body()
     dto: CreateUserRoleDto,
   ) {
-    return this.userRolesService.create(dto);
+    const assignment = await this.userRolesService.create(
+      dto,
+      auditContext(actor, request),
+    );
+
+    return {
+      message: AUDIT_SUCCESS_MESSAGE,
+      data: assignment,
+    };
   }
 
   @Get('user/:userId')
-  @Roles('ADMIN', 'OPERADOR')
+  @Roles('ADMIN')
   findByUser(
     @Param(
       'userId',
@@ -52,19 +68,30 @@ export class UserRolesController {
 
   @Patch(':userId/:roleId')
   @Roles('ADMIN')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  update(
+  @HttpCode(HttpStatus.OK)
+  async update(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Req() request: Request,
     @Param('userId', new ParseUUIDPipe({ version: '4' })) userId: string,
     @Param('roleId', new ParseUUIDPipe({ version: '4' })) roleId: string,
     @Body() dto: UpdateUserRoleDto,
   ) {
-    return this.userRolesService.update(userId, roleId, dto);
+    await this.userRolesService.update(
+      userId,
+      roleId,
+      dto,
+      auditContext(actor, request),
+    );
+
+    return { message: AUDIT_SUCCESS_MESSAGE };
   }
 
   @Delete(':userId/:roleId')
   @Roles('ADMIN')
-  @HttpCode(HttpStatus.NO_CONTENT)
+  @HttpCode(HttpStatus.OK)
   async remove(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Req() request: Request,
     @Param(
       'userId',
       new ParseUUIDPipe({
@@ -80,7 +107,13 @@ export class UserRolesController {
       }),
     )
     roleId: string,
-  ): Promise<void> {
-    await this.userRolesService.remove(userId, roleId);
+  ) {
+    await this.userRolesService.remove(
+      userId,
+      roleId,
+      auditContext(actor, request),
+    );
+
+    return { message: AUDIT_SUCCESS_MESSAGE };
   }
 }

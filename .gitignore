@@ -1,6 +1,7 @@
 .env
 .env.*
 !.env.example
+!.env.engineer.example
 /usuarios-demo.txt
 /credentials/
 client_secret_*.json
