@@ -2,6 +2,7 @@ package ec.edu.espe.order.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.Check;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -15,6 +16,7 @@ import java.util.UUID;
         },
         indexes = @Index(name = "idx_order_item_product_id", columnList = "product_id")
 )
+@Check(constraints = "quantity > 0 AND quantity <= 100 AND unit_price >= 0 AND subtotal >= 0")
 @Getter
 @Setter
 @NoArgsConstructor

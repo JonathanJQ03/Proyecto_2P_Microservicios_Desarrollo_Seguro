@@ -4,7 +4,7 @@
 Requiere servicios levantados, cuentas seed y EVAL_USERS_PASSWORD en el
 entorno. No imprime ni guarda tokens o contraseñas.
 """
-import json, os, sys, uuid
+import json, os, subprocess, sys, uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -21,6 +21,15 @@ if not PASSWORD:
     sys.exit(2)
 
 results = []
+def order_counts():
+    if os.getenv("EVAL_DB_CHECK") != "1":
+        return None
+    compose = ["docker", "compose", "--env-file", os.getenv("COMPOSE_ENV_FILE", ".env.example"),
+               "-f", os.getenv("COMPOSE_FILE", "compose.yaml"), "exec", "-T",
+               os.getenv("ORDER_DB_SERVICE", "order-db"), "sh", "-c",
+               'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" "$MYSQL_DATABASE" -N -B -e "SELECT COUNT(*) FROM orders; SELECT COUNT(*) FROM order_items;"']
+    return subprocess.check_output(compose, text=True).strip()
+
 def call(name, method, url, payload=None, token=None, expected=()):
     headers = {"Content-Type": "application/json", "X-Request-Id": str(uuid.uuid4())}
     if token:
@@ -64,7 +73,13 @@ if order_id:
     call("cliente ajeno rechazado", "GET", ORDERS + "/orders/" + order_id, token=other, expected=(403, 404))
     call("recaudador acepta", "POST", ORDERS + "/orders/" + order_id + "/accept", token=collector, expected=(200,))
     call("factura", "GET", ORDERS + "/orders/" + order_id + "/invoice", token=client, expected=(200,))
+before = order_counts()
 call("producto inexistente rechazado", "POST", ORDERS + "/orders", {"items": [{"sku": "NO-EXISTE-" + uuid.uuid4().hex[:8], "quantity": 1}]}, client, expected=(404,))
+after = order_counts()
+if before is not None:
+    results[-1].update(bd_antes=before, bd_despues=after, sin_cambios=before == after)
+    if before != after:
+        raise AssertionError("SKU inexistente alteró orders/order_items")
 
 report = {"fecha": datetime.now(timezone.utc).isoformat(), "pruebas": results,
           "tokens_almacenados": False,

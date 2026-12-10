@@ -73,6 +73,9 @@ public class OrderServiceImpl implements OrderService {
     ) {
 
         AuthenticatedUser user = requireClient(authorization);
+        // Resolve remote products before creating or mutating a local cart.
+        // A missing SKU must leave the Orders database unchanged.
+        List<ReserveItem> requested = resolveAndMerge(request.getItems());
         var knownUser = knownUserService.upsert(user);
 
         Order cart = repository.findCart(user.userId(), OrderStatus.CART)
@@ -95,7 +98,6 @@ public class OrderServiceImpl implements OrderService {
             cart.setObservations(request.getObservations());
         }
 
-        List<ReserveItem> requested = resolveAndMerge(request.getItems());
         List<ReserveItem> totals = addExistingQuantities(cart, requested);
 
         ReserveResponse reservation;

@@ -40,6 +40,30 @@ jobs:
       - name: Initialize the registration role
         run: docker compose --env-file .env.example exec -T users node dist/database/bootstrap-client-role.js
 
+      - name: Seed demo data for evaluation tests
+        run: |
+          docker compose --env-file .env.example exec -T users node dist/database/seed.js
+          docker compose --env-file .env.example exec -T products python -m app.db.seed
+
+      - name: Run automated evaluation smoke test
+        env:
+          EVAL_USERS_PASSWORD: ClaveSegura2026!
+          EVAL_DB_CHECK: "1"
+          COMPOSE_ENV_FILE: .env.example
+          COMPOSE_FILE: compose.yaml
+        run: python3 tests/evaluation_smoke.py
+
+      - name: Verify Orders database constraints
+        run: bash tests/sql_integrity.sh
+
+      - name: Upload sanitized evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evaluation-evidence
+          path: tests/evidence/evaluation-smoke.json
+          if-no-files-found: ignore
+
       - name: Check HTTP endpoints
         run: |
           curl --fail --silent --show-error --max-time 15 http://localhost:3000/auth/login -o /dev/null

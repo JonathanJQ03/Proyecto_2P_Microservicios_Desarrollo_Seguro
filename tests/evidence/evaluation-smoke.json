@@ -1,5 +1,5 @@
 {
-  "fecha": "2026-12-10T14:58:32.987773+00:00",
+  "fecha": "2026-12-10T15:27:02.248127+00:00",
   "pruebas": [
     {
       "caso": "usuarios",
@@ -128,7 +128,10 @@
       "esperado": [
         404
       ],
-      "cumple": true
+      "cumple": true,
+      "bd_antes": "6\n5",
+      "bd_despues": "6\n5",
+      "sin_cambios": true
     }
   ],
   "tokens_almacenados": false,

@@ -2,6 +2,7 @@ package ec.edu.espe.order.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.Check;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -17,6 +18,7 @@ import java.util.UUID;
         @Index(name = "idx_order_status", columnList = "order_status"),
         @Index(name = "idx_order_created_at", columnList = "created_at")
 })
+@Check(constraints = "total >= 0")
 @Getter
 @Setter
 @NoArgsConstructor
